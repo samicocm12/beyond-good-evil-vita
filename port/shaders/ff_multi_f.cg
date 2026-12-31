@@ -1,0 +1,36 @@
+// Fixed function, full-screen effects: stage 0 as in ff_f.cg, then up to three stages. Each is a sum of the colour so
+// far, its texel and the texture factor, the first two scaled by a constant plus a multiple of the colour's alpha
+// (d3d9_state.cpp resolveStage). uDot.w 1: stage 1 is then the DOTPRODUCT3 with uDot.
+
+half4 main(
+    half4 vColor : COLOR0,
+    float2 vTex0 : TEXCOORD0,
+    float2 vTex1 : TEXCOORD1,
+    float2 vTex2 : TEXCOORD2,
+    float2 vTex3 : TEXCOORD3,
+    uniform sampler2D uTex0,
+    uniform sampler2D uTex1,
+    uniform sampler2D uTex2,
+    uniform sampler2D uTex3,
+    uniform float4 uTextureMask,
+    uniform float4 uScale,
+    uniform float4 uAddMask,
+    uniform float4 uKeep,
+    uniform float4 uAdd,
+    uniform float4 uAddAlpha,
+    uniform float4 uKeepAlpha,
+    uniform float4 uBias,
+    uniform float4 uBiasColor,
+    uniform float4 uDot) : COLOR
+{
+    half4 t = tex2D(uTex0, vTex0);
+    half4 c = saturate(t * (vColor * half4(uTextureMask * uScale) + half4(uAddMask)) + vColor * half4((1.0 - uTextureMask) * uScale));
+    half3 keep = half3(uKeep.xyz) + half3(uKeepAlpha.xyz) * c.a;
+    half3 add = half3(uAdd.xyz) + half3(uAddAlpha.xyz) * c.a;
+    half3 t1 = tex2D(uTex1, vTex1).rgb, t2 = tex2D(uTex2, vTex2).rgb, t3 = tex2D(uTex3, vTex3).rgb;
+    c.rgb = saturate(c.rgb * keep.x + t1 * add.x + half3(uBiasColor.rgb * uBias.x));
+    c.rgb = lerp(c.rgb, saturate(half(4.0) * dot(c.rgb - half(0.5), half3(uDot.rgb))).xxx, half(uDot.w));
+    c.rgb = saturate(c.rgb * keep.y + t2 * add.y + half3(uBiasColor.rgb * uBias.y));
+    c.rgb = saturate(c.rgb * keep.z + t3 * add.z + half3(uBiasColor.rgb * uBias.z));
+    return c;
+}

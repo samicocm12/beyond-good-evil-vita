@@ -1,0 +1,36 @@
+ff_fog_v sce_vp_psp2 ff_v.cg FOG=1
+ff_color_fog_f sce_fp_psp2 ff_f.cg FOG=1
+ff_color_fog_f_atest sce_fp_psp2 ff_f.cg FOG=1 ATEST=1
+ff_tex_fog_f sce_fp_psp2 ff_f.cg TEX=1 FOG=1
+ff_tex_fog_f_atest sce_fp_psp2 ff_f.cg TEX=1 FOG=1 ATEST=1
+ff_proj_fog_f sce_fp_psp2 ff_f.cg PROJ=1 FOG=1
+ff_proj_fog_f_atest sce_fp_psp2 ff_f.cg PROJ=1 FOG=1 ATEST=1
+ff_multi_v sce_vp_psp2 ff_multi_v.cg
+ff_multi_f sce_fp_psp2 ff_multi_f.cg
+ff_blend_fog_f sce_fp_psp2 ff_f.cg TEX=1 FOG=1 BLEND=1
+ff_blend_fog_f_atest sce_fp_psp2 ff_f.cg TEX=1 FOG=1 BLEND=1 ATEST=1
+ff_blend_proj_fog_f sce_fp_psp2 ff_f.cg PROJ=1 FOG=1 BLEND=1
+ff_blend_proj_fog_f_atest sce_fp_psp2 ff_f.cg PROJ=1 FOG=1 BLEND=1 ATEST=1
+ff_multi_one_f sce_fp_psp2 ff_multi_f.cg ONE=1 SIMPLE=1
+ff_multi_simple_f sce_fp_psp2 ff_multi_f.cg SIMPLE=1
+ff_multi_sum_f sce_fp_psp2 ff_multi_f.cg SUM=1 SIMPLE=1
+ff_mod_fog_f sce_fp_psp2 ff_f.cg TEX=1 FOG=1 MOD=1
+ff_haze_v sce_vp_psp2 ff_v.cg FOG=1 HAZE=1
+ff_haze_f sce_fp_psp2 ff_f.cg TEX=1 FOG=1 HAZE=1
+ff_near_v sce_vp_psp2 ff_v.cg NEAR=1
+ff_fog_near_v sce_vp_psp2 ff_v.cg FOG=1 NEAR=1
+ff_multi_mix_f sce_fp_psp2 ff_multi_f.cg MIX=1
+ff_multi_twice_f sce_fp_psp2 ff_multi_f.cg TWICE=1
+smoke_v sce_vp_psp2 smoke_v.cg
+smoke_depth_f sce_fp_psp2 smoke_f.cg DEPTHS=1
+smoke_f sce_fp_psp2 smoke_f.cg
+smoke_depth4_f sce_fp_psp2 smoke_f.cg DEPTHS=4
+smoke_edge2_v sce_vp_psp2 smoke_v.cg EDGES=2
+smoke_edge2_f sce_fp_psp2 smoke_f.cg EDGES=2
+smoke_edge4_v sce_vp_psp2 smoke_v.cg EDGES=4
+smoke_edge4_f sce_fp_psp2 smoke_f.cg EDGES=4
+smoke_short4_f sce_fp_psp2 smoke_f.cg EDGES=4 SHORT=1
+smoke_patch2_v sce_vp_psp2 smoke_v.cg PATCH=2
+smoke_patch2_f sce_fp_psp2 smoke_f.cg PATCH=2
+smoke_patch4_v sce_vp_psp2 smoke_v.cg PATCH=4
+smoke_patch4_f sce_fp_psp2 smoke_f.cg PATCH=4

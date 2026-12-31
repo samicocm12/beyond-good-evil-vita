@@ -1,0 +1,65 @@
+#pragma once
+#include "../ai.h"
+
+int AI_EvalFunc_IoConsLangSet_C();
+int AI_EvalFunc_IoGetProtect_C(int state);
+int AI_EvalFunc_IoGameLangGet_C();
+int AI_EvalFunc_IoConsLangGet_C();
+int AI_EvalFunc_IoGameLangSet_C(int lang);
+BOOL AI_EvalFunc_IoButtonJustPressed_C(int button);
+BOOL AI_EvalFunc_IoButtonJustReleased_C(int button);
+void AI_EvalFunc_IoJoyGetMove_C(Vec3* move);
+int AI_EvalFunc_IoJoyFreeze_C(int allowed);
+void AI_EvalFunc_IoJoyGetMove1_C(Vec3* move);
+void AI_EvalFunc_SAVESaveSlotExt_C(int slotOrMode, int value1, int value2, int value3);
+void AI_EvalFunc_SAVEUnvalidate_C();
+void AI_EvalFunc_SAVELoadSlot_C(int slot);
+void AI_EvalFunc_SAVEValidate_C();
+int AI_EvalFunc_SAVEDataGet_C(int slot, int field);
+void AI_EvalFunc_SAVEValidateAl_C();
+BOOL AI_EvalFunc_IoKeyPressed_C(char key);
+BOOL AI_EvalFunc_IoKeyJustPressed_C(char key);
+
+tAINode* AI_EvalFunc_SAVEValidate(tAINode* node);
+tAINode* AI_EvalFunc_SAVESaveSlot(tAINode* node);
+tAINode* AI_EvalFunc_SAVESaveSlotExt(tAINode* node);
+tAINode* AI_EvalFunc_SAVELoadSlot(tAINode* node);
+tAINode* AI_EvalFunc_SAVEUnvalidate(tAINode* node);
+tAINode* AI_EvalFunc_SAVEDataGet(tAINode* node);
+tAINode* AI_EvalFunc_SAVEPhotoDel(tAINode* node);
+tAINode* AI_EvalFunc_SAVENewGame(tAINode* node);
+tAINode* AI_EvalFunc_SAVEPhotoDecal(tAINode* node);
+tAINode* AI_EvalFunc_OutputProgress(tAINode* node);
+tAINode* AI_EvalFunc_SAVEValidateAl(tAINode* node);
+tAINode* AI_EvalFunc_SAVEGetCardStatus(tAINode* node);
+tAINode* AI_EvalFunc_SAVESetCardStatus(tAINode* node);
+tAINode* AI_EvalFunc_IoKeyPressed(tAINode* node);
+tAINode* AI_EvalFunc_IoKeyJustPressed(tAINode* node);
+tAINode* AI_EvalFunc_IoKeyReleased(tAINode* node);
+tAINode* AI_EvalFunc_IoKeyJustReleased(tAINode* node);
+tAINode* AI_EvalFunc_IoButtonPressed(tAINode* node);
+tAINode* AI_EvalFunc_IoJoyGetMove(tAINode* node);
+tAINode* AI_EvalFunc_IoButtonJustPressed(tAINode* node);
+tAINode* AI_EvalFunc_IoButtonJustReleased(tAINode* node);
+tAINode* AI_EvalFunc_IoJoyGetMove1(tAINode* node);
+tAINode* AI_EvalFunc_IoJoyFreeze(tAINode* node);
+tAINode* AI_EvalFunc_IoPifSet(tAINode* node);
+tAINode* AI_EvalFunc_IoPafSet(tAINode* node);
+tAINode* AI_EvalFunc_IoPifPafEnable(tAINode* node);
+tAINode* AI_EvalFunc_IoJoyDir(tAINode* node);
+tAINode* AI_EvalFunc_IoJoySimulate(tAINode* node);
+tAINode* AI_EvalFunc_IoDiscErrorGet(tAINode* node);
+tAINode* AI_EvalFunc_IoPadSet(tAINode* node);
+tAINode* AI_EvalFunc_IoPadGet(tAINode* node);
+tAINode* AI_EvalFunc_IoDemoGeti(tAINode* node);
+tAINode* AI_EvalFunc_IoDemoSeti(tAINode* node);
+tAINode* AI_EvalFunc_IoGameLangGet(tAINode* node);
+tAINode* AI_EvalFunc_IoGameLangSet(tAINode* node);
+tAINode* AI_EvalFunc_IoConsLangGet(tAINode* node);
+tAINode* AI_EvalFunc_IoConsLangSet(tAINode* node);
+tAINode* AI_EvalFunc_IoSetControlMode(tAINode* node);
+tAINode* AI_EvalFunc_IoIsMouseBeingUsed(tAINode* node);
+tAINode* AI_EvalFunc_IoGetProtect(tAINode* node);
+tAINode* AI_EvalFunc_IoSetControlSubmode(tAINode* node);
+tAINode* AI_EvalFunc_IoSetMouseSensitivity(tAINode* node);
+

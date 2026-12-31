@@ -1,0 +1,1 @@
+Put irisEng-windows-release-x64-0.2.3.zip in this folder, then run tools\prepare.ps1 (see the README).

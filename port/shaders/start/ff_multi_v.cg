@@ -1,0 +1,29 @@
+// Fixed function, full-screen effects: pre-transformed position and four texture coordinate sets.
+
+void main(
+    float4 aPosition,
+    uniform float4 uScreen,
+    float4 aColor,
+    float2 aTex0,
+    float2 aTex1,
+    float2 aTex2,
+    float2 aTex3,
+    uniform float4 uDiffuseMask,
+    uniform float4 uFactorMask,
+    uniform float4 uFactor,
+    float4 out vPosition : POSITION,
+    float4 out vColor : COLOR0,
+    float2 out vTex0 : TEXCOORD0,
+    float2 out vTex1 : TEXCOORD1,
+    float2 out vTex2 : TEXCOORD2,
+    float2 out vTex3 : TEXCOORD3)
+{
+    float w = 1.0 / aPosition.w;
+    vPosition = float4((aPosition.x * uScreen.x + uScreen.z) * w, (aPosition.y * uScreen.y + uScreen.w) * w,
+                       aPosition.z * w, w);
+    vTex0 = aTex0;
+    vTex1 = aTex1;
+    vTex2 = aTex2;
+    vTex3 = aTex3;
+    vColor = lerp(float4(1.0), aColor.zyxw, uDiffuseMask) * lerp(float4(1.0), uFactor, uFactorMask);
+}

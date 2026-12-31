@@ -1,0 +1,1210 @@
+#include "memory.h"
+#include "loading.h"
+#include "time.h"
+#include "bigfiles.h"
+#include "video.h"
+#include "inputoutput.h"
+#include "textures.h"
+#include "films.h"
+
+tProceduralIntf TEX_gast_ProceduralInterface[6] = { 0 };
+int TexPro_WaterDistruptCounter = 0; // game doesn't sets to 0
+float KX_442[2];
+float KY_443[2];
+float ALPHA_441[2];
+
+struct sTexProcWater* TEXPRO_pv_WaterLoad(char* data, int size, int width, int height)
+{
+    unsigned int bytes;
+    tTexProcWater* water;
+    int16_t* current;
+    int16_t* previous;
+    int i;
+    long double wave;
+    unsigned int intensity;
+
+    bytes = 2 * height * width;
+    water = (tTexProcWater*)MEM_p_Alloc(sizeof(tTexProcWater));
+    current = (int16_t*)MEM_p_Alloc(bytes);
+    water->ptr1 = current;
+    memset(current, 0, bytes);
+    previous = (int16_t*)MEM_p_Alloc(bytes);
+    water->ptr2 = previous;
+    memset(previous, 0, bytes);
+    i = 256;
+    do
+    {
+        --i;
+        wave = fabs(sin((double)i * 0.049087387));
+        if (i <= 128)
+            intensity = 0;
+        else
+            intensity = (unsigned int)(wave * wave * (wave * wave) * 128.0);
+        water->values[i] = intensity | (intensity << 8) | (intensity << 16)
+                         | ((unsigned int)(255.0 * wave) << 24);
+    } while (i);
+    return water;
+}
+
+int TEXPRO_l_WaterUpdate(tTexProceduralStruct* procedural)
+{
+    tTexProcWater* water;
+    unsigned int rowBytes;
+    int16_t* current;
+    int16_t* previous;
+    int16_t* above;
+    int16_t* damped;
+    int width;
+    int height;
+    int row;
+    int col;
+    int value;
+    uint32_t* dst;
+    uint16_t here;
+    uint16_t right;
+
+    water = (tTexProcWater*)procedural->proceduralTexPtr;
+    rowBytes = 2 * procedural->width;
+    current = &water->ptr1[rowBytes / 2 + 1];
+    height = procedural->height;
+    width = procedural->width;
+    previous = &water->ptr2[rowBytes / 2 + 1];
+    memset(water->ptr1, 0, rowBytes);
+    memset(water->ptr2, 0, rowBytes);
+    memset((char*)water->ptr1 + width * (2 * height - 2), 0, rowBytes);
+    memset((char*)water->ptr2 + width * (2 * height - 2), 0, rowBytes);
+    if (height != 2)
+    {
+        for (row = height - 2; row; --row)
+        {
+            if (width != 2)
+            {
+                // one row back, as previous[rowBytes / 2] below is one row on
+                above = previous - rowBytes / 2;
+                for (col = width - 2; col; --col)
+                {
+                    value = ((previous[1] + *above + *(previous - 1) + previous[rowBytes / 2]) >> 1)
+                          - *current;
+                    value -= value >> 8;
+                    if (value < -8192)
+                        value = -8192;
+                    else if (value > 8192)
+                        value = 8192;
+                    *current++ = value;
+                    ++previous;
+                    ++above;
+                }
+            }
+            current[0] = 0;
+            current[1] = 0;
+            previous[0] = 0;
+            previous[1] = 0;
+            current += 2;
+            previous += 2;
+        }
+    }
+    current = water->ptr1;
+    previous = water->ptr2;
+    for (col = width * height; col; --col)
+    {
+        *current -= (uint16_t)(*current >> 6);
+        ++current;
+        *previous -= *previous >> 6;
+        ++previous;
+    }
+    damped = water->ptr2;
+    water->ptr2 = water->ptr1;
+    water->ptr1 = damped;
+    dst = procedural->proceduralPicData;
+    for (row = height; row; --row)
+    {
+        for (col = width; col; --col)
+        {
+            here = *damped;
+            // preserved: the last pixel of the buffer reads damped[1], one entry past the end
+            right = damped[1];
+            ++damped;
+            *dst++ = water->values[(char)((here - right) >> 6) + 128];
+        }
+    }
+    return 1;
+}
+
+void TEXPRO_WaterDisrupt(tTexProceduralStruct* procedural)
+{
+    tTexProcWater* water;
+    unsigned int width;
+    unsigned int height;
+    int16_t* current;
+    int16_t* previous;
+    int splash;
+    int noise;
+    long double angle;
+    float kx;
+    float ky;
+    unsigned int y;
+    unsigned int amount;
+    int base;
+    int below;
+    float radius;
+    signed int x;
+    int spin;
+
+    water = (tTexProcWater*)procedural->proceduralTexPtr;
+    width = procedural->width;
+    height = procedural->height;
+    ++TexPro_WaterDistruptCounter;
+    current = &water->ptr1[width];
+    previous = &water->ptr2[width];
+    splash = 4;
+    spin = RND_JADErand() % 100;
+    while (1)
+    {
+        --splash;
+        noise = RND_JADErand();
+        if (splash >= 2)
+        {
+            x = noise % (int)(width - 8) + 4;
+            y = RND_JADErand() % (int)(height - 8) + 4;
+        }
+        else
+        {
+            angle = (double)(50 - noise % 100) * 0.0049999999 + ALPHA_441[splash];
+            ALPHA_441[splash] = (float)angle;
+            radius = (float)(unsigned int)spin;
+            kx = (float)(sin(angle) * radius * 0.02 + KX_442[splash]);
+            KX_442[splash] = kx;
+            ky = (float)(cos(angle) * radius * 0.02 + KY_443[splash]);
+            KY_443[splash] = ky;
+            x = (unsigned int)kx % width;
+            y = (unsigned int)ky % height;
+            if (x > (int)(width - 8))
+                x = width - 8;
+            if ((int)y > (int)(height - 8))
+                y = height - 8;
+        }
+        amount = (unsigned int)(sin((double)TexPro_WaterDistruptCounter * 0.2) * 200.0);
+        base = x + width * y;
+        // preserved: the lower pair of the 2x2 splash is indexed at twice its element offset
+        below = 2 * (x + width * (y + 1));
+        current[base] += amount;
+        current[below] += amount;
+        current[base + 1] += amount;
+        current[below + 1] += amount;
+        previous[base] += amount;
+        previous[below] += amount;
+        previous[base + 1] += amount;
+        previous[below + 1] += amount;
+        if (!(splash * 4))
+            break;
+    }
+
+}
+
+int TEX_l_File_LoadProcedural(char* offset, tEngTexIntermediateStruct* tex, int size)
+{
+    int used;
+    int16_t flags;
+    int interfaceIdx;
+
+    used = 0;
+    if (size)
+    {
+        used = LOA_ReadLong(&offset, 0, 1);
+        flags = LOA_ReadShort(&offset, 0, 1);
+        tex->realWidth = LOA_ReadShort(&offset, 0, 1);
+        tex->realHeight = LOA_ReadShort(&offset, 0, 1);
+        interfaceIdx = (uint16_t)LOA_ReadShort(&offset, 0, 1);
+    }
+    else
+    {
+        tex->realWidth = 128;
+        tex->realHeight = 128;
+        interfaceIdx = 0;
+        flags = 0;
+    }
+    tex->flags |= 0x20u;
+    tex->colorDepth1 = 32;
+    tex->colorDepth2 = 32;
+    tex->alphaMask = 0xFF000000;
+    tex->redMask = 0xFF0000;
+    tex->greenMask = 0xFF00;
+    tex->blueMask = 0xFF;
+    if ((flags & 1) != 0)
+        tex->tp.flagsUnkAndProceduralUnkb1 |= 0x200; // HIBYTE(v5->tp.flagsUnkAndProceduralUnkb1) |= 2
+    tex->tp.proceduralParams.interfaceIdx = interfaceIdx;
+    tex->tp.proceduralParams.interfacePtr = TEX_gast_ProceduralInterface[interfaceIdx].Load(offset, size - used, tex->realWidth, tex->realHeight); // FIXME, értékadás
+    tex->tp.proceduralParams.flags = flags;
+    return 1;
+}
+
+void TEX_Procedural_Add(int16_t elemIdx, int interfaceIdx, int16_t flags, void* texPtr)
+{
+    int count;
+    tTexProceduralStruct* entry;
+    tEngTexListElemStruct* elem;
+
+    count = TEX_gi_NbProcedural;
+    if (!TEX_gi_NbProcedural)
+    {
+        TEX_gdst_Procedural = (tTexProceduralStruct*)MEM_p_Alloc(16 * sizeof(tTexProceduralStruct));
+        count = TEX_gi_NbProcedural;
+    }
+    if (count < 16)
+    {
+        entry = &TEX_gdst_Procedural[count];
+        TEX_gi_NbProcedural = count + 1;
+        entry->elemIdx = elemIdx;
+        elem = &TEX_gst_GlobalList.texElems[elemIdx];
+        entry->s2 = flags;
+        entry->height = elem->normalData.width;
+        entry->width = elem->normalData.height;
+        entry->proceduralPicData = 0;
+        entry->proceduralIntf = &TEX_gast_ProceduralInterface[interfaceIdx];
+        entry->proceduralTexPtr = texPtr;
+    }
+}
+
+// libav pulls its input through this one callback, in order, from
+// wherever the .bf member has got to. What stood here before -- an
+// allocator pair, a linked list of 4 KB blocks, a ten-slot bitmask,
+// a busy flag per block and a spin-wait on it -- existed because the
+// Bink SDK pushed its reads instead, in fixed-size pieces, through
+// six callbacks that carried no pointer of their own.
+int TEXPRO_i_ReadFromBF(void* user, uint8_t* buf, int size)
+{
+    tVideoStreamBF* stream;
+
+    stream = (tVideoStreamBF*)user;
+    if (size > stream->remaining)
+        size = stream->remaining;
+    if (size <= 0)
+        return 0;
+#ifdef __vita__
+    if (!FLM_b_Read(stream, buf, size))
+#endif
+    BINK_SeekAndReadFromBF(stream->filePosInBF, buf, (unsigned int)size);
+    stream->filePosInBF += size;
+    stream->remaining -= size;
+    return size;
+}
+
+
+void PC_VideoStreamRestart(tVideoStreamBF* stream)
+{
+    if (!stream->startPosInBF)
+        return;
+    VID_Close(stream->video);
+    stream->video = NULL;
+    stream->filePosInBF = stream->startPosInBF;
+    stream->remaining = stream->startSize;
+    stream->video = VID_pst_OpenReader(TEXPRO_i_ReadFromBF, stream, 0);
+}
+
+// One frame of a video texture. A caller that has fallen behind
+// decodes on without showing what it has, up to three frames of
+// catching up, and then writes the one it stopped at into the
+// texture. Running off the end restarts the video, which is what
+// makes it loop.
+int PC_VideoStreamSyncInto(tVideoStreamBF* stream, uint32_t* to)
+{
+    int frames;
+
+    if (!stream->video)
+        return 0;
+    if (VID_b_Waiting(stream->video))
+        return 0;
+
+    frames = 0;
+    for (;;)
+    {
+        if (!VID_b_DecodeFrame(stream->video))
+        {
+            PC_VideoStreamRestart(stream);
+            return 0;
+        }
+        ++frames;
+        if (frames >= 3 || !VID_b_NextAlsoDue(stream->video))
+        {
+            VID_CopyToBuffer(stream->video,
+                             to,
+                             4 * stream->proceduralStructPtr->width,
+                             stream->proceduralStructPtr->height, 0);
+            VID_NextFrame(stream->video);
+            return 1;
+        }
+        VID_NextFrame(stream->video);
+    }
+}
+
+void PC_VideoStreamSync(tVideoStreamBF* stream)
+{
+    PC_VideoStreamSyncInto(stream, stream->proceduralStructPtr->proceduralPicData);
+}
+
+void PC_VideoStreamClose(tVideoStreamBF* stream)
+{
+#ifdef __vita__
+    FLM_Free(stream);
+#endif
+    if (stream->video)
+    {
+        VID_Close(stream->video);
+        stream->video = NULL;
+    }
+    stream->filePosInBF = 0;
+    stream->remaining = 0;
+}
+
+// A video member of the .bf opens with its own length, and the video
+// itself starts four bytes in. A length of 8 is the empty member the
+// archive uses where a texture names a video that was never built.
+void PC_VideoStreamCreate(tVideoStreamBF* stream, int videoKey)
+{
+    int chunkSize;
+
+    stream->videoKey = videoKey;
+    stream->video = NULL;
+    stream->startPosInBF = 0;
+    stream->filePosInBF = BIG_ul_SearchKeyToPos(videoKey);
+
+    if (stream->filePosInBF == -1)
+        stream->filePosInBF = 0;
+    if (!stream->filePosInBF)
+        return;
+
+    BINK_SeekAndReadFromBF(stream->filePosInBF, &chunkSize, 4);
+    if (chunkSize == 8)
+    {
+        stream->filePosInBF = 0;
+        return;
+    }
+    stream->filePosInBF += 4;
+    stream->remaining = chunkSize;
+    stream->startPosInBF = stream->filePosInBF;
+    stream->startSize = chunkSize;
+
+    stream->video = VID_pst_OpenReader(TEXPRO_i_ReadFromBF, stream, 0);
+}
+
+void TEXPRO_MPEG_Start()
+{
+    int pos;
+
+    pos = TEXPRO_pst_CurrentMpeg->pos;
+    if (pos != -1)
+    {
+        TEXPRO_pst_CurrentMpeg->startOffset = pos + 4;
+        TEXPRO_pst_CurrentMpeg->flags &= ~0x100; //BYTE1(TEXPRO_pst_CurrentMpeg->flags) &= ~1u;
+    }
+}
+
+int TEXPRO_MPEG_ReadNext(void* DstBuf)
+{
+    tTexProcMpeg* mpeg;
+    signed int chunk;
+
+    mpeg = TEXPRO_pst_CurrentMpeg;
+    if (mpeg->pos == -1)
+        return 0;
+    chunk = mpeg->endOffset - mpeg->startOffset;
+    if (chunk <= 2048)
+        // preserved: decimal 100, where the note beside it is the byte-1 bit, 0x100
+        mpeg->flags |= 100u; // BYTE1(TEXPRO_pst_CurrentMpeg->flags) |= 1u;
+    else
+        chunk = 2048;
+    BINK_SeekAndReadFromBF(mpeg->startOffset, DstBuf, chunk);
+    mpeg->startOffset += chunk;
+    return chunk;
+}
+tTexProcMpeg* TEXPRO_pv_MpegLoad(char* readptr, int size, int width, int height)
+{
+    tTexProcMpeg* mpeg;
+    int pos;
+
+    mpeg = (tTexProcMpeg*)MEM_p_Alloc(sizeof(tTexProcMpeg));
+    memset(mpeg, 0, sizeof(tTexProcMpeg));
+    mpeg->sub.bufferSize = 2048;
+    mpeg->sub.Start = TEXPRO_MPEG_Start;
+    mpeg->sub.ReadNext = TEXPRO_MPEG_ReadNext;
+    if (size == 0 || size != LOA_ReadLong(&readptr, 0, 1))
+    {
+        mpeg->key = -1;
+        mpeg->i6 = -1;
+        mpeg->sub.videoKey = -1;
+        mpeg->pos = -1;
+    }
+    else
+    {
+        mpeg->key = LOA_ReadLong(&readptr, 0, 1);
+        if (size == 8)
+        {
+            mpeg->i6 = -1;
+            mpeg->sub.videoKey = -1;
+            mpeg->sub.ii5 = -1;
+            mpeg->i8 = 0;
+            mpeg->i9 = 0;
+            mpeg->i11 = 0;
+            mpeg->i10 = 0;
+            mpeg->i7 = 0;
+        }
+        else if (size == 32)
+        {
+            mpeg->i6 = LOA_ReadLong(&readptr, 0, 1);
+            mpeg->i7 = LOA_ReadLong(&readptr, 0, 1);
+            mpeg->i10 = LOA_ReadLong(&readptr, 0, 1);
+            mpeg->i11 = LOA_ReadLong(&readptr, 0, 1);
+            mpeg->i9 = LOA_ReadLong(&readptr, 0, 1);
+            mpeg->i8 = LOA_ReadLong(&readptr, 0, 1);
+            mpeg->sub.videoKey = -1;
+            mpeg->sub.ii3 = 0;
+            mpeg->sub.ii1 = 0;
+            mpeg->sub.ii2 = 0;
+            mpeg->sub.ii5 = -1;
+        }
+        else
+        {
+            mpeg->i6 = LOA_ReadLong(&readptr, 0, 1);
+            mpeg->i7 = LOA_ReadLong(&readptr, 0, 1);
+            mpeg->i10 = LOA_ReadLong(&readptr, 0, 1);
+            mpeg->i11 = LOA_ReadLong(&readptr, 0, 1);
+            mpeg->i9 = LOA_ReadLong(&readptr, 0, 1);
+            mpeg->i8 = LOA_ReadLong(&readptr, 0, 1);
+            mpeg->sub.videoKey = LOA_ReadLong(&readptr, 0, 1);
+            mpeg->sub.ii1 = LOA_ReadLong(&readptr, 0, 1);
+            mpeg->sub.ii2 = LOA_ReadLong(&readptr, 0, 1);
+            mpeg->sub.ii3 = LOA_ReadLong(&readptr, 0, 1);
+            if (size == 48)
+                mpeg->sub.ii5 = -1;
+            else
+                mpeg->sub.ii5 = LOA_ReadLong(&readptr, 0, 1);
+        }
+        pos = BIG_ul_SearchKeyToPos(mpeg->key);
+        mpeg->pos = pos;
+        if (pos != -1)
+        {
+            mpeg->startOffset = pos + 4;
+            mpeg->endOffset = mpeg->startOffset + BIG_ul_GetLengthFile(pos);
+            TEXPRO_pst_CurrentMpeg = mpeg;
+            if (!LOA_gb_SpeedMode || BIG_gi_ReadMode != 2)
+            {
+                //TODO FIXME: mpeg2dec should be linked, pointless isnce it's kind of a leftover and doesn't even work.
+                //mpeg_init_and_open_sub_486910(&v4->sub);
+                return mpeg;
+            }
+        }
+    }
+    return mpeg;
+}
+
+int TEXPRO_l_MpegUpdate(tTexProceduralStruct* procedural)
+{
+    tTexProcMpeg* mpeg;
+    tVideoStreamBF* stream;
+    char state;
+
+    mpeg = (tTexProcMpeg*)procedural->proceduralTexPtr;
+    TEXPRO_pst_CurrentMpeg = mpeg;
+    if (mpeg->sub.videoKey != -1)
+    {
+        if (!mpeg->sub.videoStream)
+        {
+            stream = (tVideoStreamBF*)MEM_p_Alloc(sizeof(tVideoStreamBF));
+            mpeg->sub.videoStream = stream;
+            memset(stream, 0, sizeof(tVideoStreamBF));
+            mpeg->sub.videoStream->proceduralStructPtr = procedural;
+            PC_VideoStreamCreate(mpeg->sub.videoStream, mpeg->sub.videoKey);
+        }
+        if ((mpeg->flags & 0x100) != 0 && (mpeg->flags & 2) != 0 && ((mpeg->flags >> 16) & 0xff) != 2) // ...BYTE2(v2->flags) != 2
+        {
+            mpeg->flags &= 0xff00ffff;
+            mpeg->flags |= 0x00010000;
+        }
+        state = (mpeg->flags >> 16) & 0xff; //v4 = BYTE2(v2->flags);
+        if (state)
+        {
+            if (state == 1)
+            {
+                mpeg->flags |= 1u;
+                memset(procedural->proceduralPicData, 0, 4 * procedural->width * procedural->height);
+                mpeg->flags &= 0xff00ffff; //BYTE2(TEXPRO_pst_CurrentMpeg->flags) = 0;
+                return 1;
+            }
+            if (state == 2)
+            {
+                mpeg->flags &= ~1u;
+#ifdef __vita__
+                FLM_Finish(mpeg->sub.videoStream);
+#endif
+                PC_VideoStreamRestart(mpeg->sub.videoStream);
+            }
+            mpeg->flags &= 0xff00ffff; //BYTE2(v2->flags) = 0;
+        }
+        if ((mpeg->flags & 1) != 0)
+            return 0;
+#ifdef __vita__
+        /* Nothing new: the texture has it already, there is nothing to send again */
+        switch (FLM_i_Step(mpeg->sub.videoStream))
+        {
+        case 0:
+            return 0;
+        case 1:
+            return 1;
+        }
+#endif
+        PC_VideoStreamSync(mpeg->sub.videoStream);
+    }
+    return 1;
+}
+
+void PC_VideoStreamCloseAll(tVideoStreamBF* stream)
+{
+    PC_VideoStreamClose(stream);
+}
+
+void TEXPRO_MpegFree(tTexProceduralStruct* procedural)
+{
+    tTexProcMpeg* mpeg;
+
+    mpeg = (tTexProcMpeg*)procedural->proceduralTexPtr;
+    if (mpeg->sub.videoKey != -1 && mpeg->sub.videoStream)
+    {
+        PC_VideoStreamCloseAll(mpeg->sub.videoStream);
+        MEM_Free(mpeg->sub.videoStream);
+        mpeg->sub.videoStream = 0;
+    }
+    MEM_Free(mpeg);
+}
+
+tTexProFire* TEXPRO_pv_FireLoad(char* readptr, int size, int width, int height)
+{
+    tTexProFire* fire;
+    uint8_t* current;
+    uint8_t* previous;
+    int i;
+
+    fire = (tTexProFire*)MEM_p_Alloc(sizeof(tTexProFire));
+    current = (uint8_t*)MEM_p_Alloc(height * width);
+    fire->ptr = current;
+    memset(current, 0, height * width);
+    previous = (uint8_t*)MEM_p_Alloc(height * width);
+    fire->ptr2 = previous;
+    memset(previous, 0, height * width);
+    // preserved: the fourth quarter is written at 172, not 192, so arr[236..255] is never set and the struct is not zeroed
+    for (i = 63; i >= 0; --i)
+    {
+        fire->arr[i] = (i << 10) | (i << 18) | (i << 26);
+        fire->arr[i + 64] = 4 * (i | 0xFFFFFFC0);
+        fire->arr[i + 128] = -1;
+        fire->arr[i + 172] = (4 * (63 - i)) | ((63 - i) << 18) | ((63 - i) << 10) | ((-1 - i) << 26);
+    }
+    return fire;
+}
+
+int TEXPRO_l_FireUpdate(tTexProceduralStruct* procedural)
+{
+    int height;
+    tTexProFire* fire;
+    int width;
+    uint8_t* current;
+    uint8_t* previous;
+    uint8_t* tail;
+    uint8_t* above;
+    uint8_t* left;
+    uint8_t* swap;
+    uint8_t* src;
+    uint32_t* dst;
+    int row;
+    int col;
+    int cell;
+    int average;
+
+    height = procedural->height;
+    fire = (tTexProFire*)procedural->proceduralTexPtr;
+    width = procedural->width;
+    // preserved: unknum is never written anywhere in the tree and the struct is not zeroed, so this branches on uninitialised memory
+    if (fire->unknum)
+    {
+        if (fire->unknum == 1)
+        {
+            // preserved: the walk starts one entry past the end of the buffer
+            tail = &fire->ptr[width * height];
+            if (width * (height - 2))
+            {
+                // TODO: ezeket jó lenne nem - offsetesre megcsinálni
+                above = &tail[-2 * width];
+                left = &tail[-width + 1];
+                for (cell = width * (height - 2); cell; --cell)
+                {
+                    *tail-- = (*left + *above-- + *(left - 1) + *(left - 2)) >> 2;
+                    --left;
+                }
+            }
+        }
+    }
+    else
+    {
+        current = &fire->ptr[3 * width + 1];
+        previous = &fire->ptr2[width + 1];
+        if (height != 4)
+        {
+            for (row = height - 4; row; --row)
+            {
+                if (width != 2)
+                {
+                    for (col = width - 2; col; --col)
+                    {
+                        average = (*(previous - 1) + previous[1] + previous[-width] + previous[width]) >> 2;
+                        *current++ = average - ((uint8_t)average >> 4);
+                        ++previous;
+                    }
+                }
+                current += 2;
+                previous += 2;
+            }
+        }
+        swap = fire->ptr;
+        fire->ptr = fire->ptr2;
+        fire->ptr2 = swap;
+    }
+    src = fire->ptr;
+    dst = procedural->proceduralPicData;
+    for (col = width; col; --col)
+    {
+        for (row = height; row; --row)
+            *dst++ = fire->arr[*src++];
+    }
+    return 1;
+}
+
+tTexProcPlasma* TEXPRO_pv_PlasmaLoad(char* readptr, int size, int width, int height)
+{
+    tTexProcPlasma* plasma;
+    uint8_t* field;
+    uint8_t* copy;
+    uint8_t* column;
+    int pass;
+    int step;
+    int half;
+    int col;
+    int halfCol;
+    int nextCol;
+    int row;
+    int rowBelow;
+    int topLeft;
+    int topRight;
+    int bottomLeft;
+    int bottomRight;
+    int sum;
+    int i;
+
+    plasma = (tTexProcPlasma*)MEM_p_Alloc(sizeof(tTexProcPlasma));
+    field = (uint8_t*)MEM_p_Alloc(height * width);
+    plasma->ptr1 = field;
+    memset(field, 0, height * width);
+    copy = (uint8_t*)MEM_p_Alloc(height * width);
+    plasma->ptr2 = copy;
+    memset(copy, 0, height * width);
+    plasma->f1 = (float)((double)RND_i_Rand() * 0.000030518509 * 360.0);
+    plasma->f2 = (float)((double)RND_i_Rand() * 0.000030518509 * 360.0);
+    field = plasma->ptr1;
+    copy = plasma->ptr2;
+    // preserved: both passes generate into ptr1, so the first is discarded and the two fields end up identical
+    for (pass = 0; pass < 2; ++pass)
+    {
+        for (col = 0; col < width; ++col)
+        {
+            column = &field[col];
+            for (row = 0; row < height; ++row)
+            {
+                *column = RND_JADErand();
+                column += width;
+            }
+        }
+        for (step = 32; step; step >>= 1)
+        {
+            half = step / 2;
+            for (col = 0; col < width; col += step)
+            {
+                halfCol = col + half;
+                nextCol = col + step;
+                if (nextCol == width)
+                    nextCol = 0;
+                for (row = 0; row < height; row += step)
+                {
+                    rowBelow = row + step;
+                    if (rowBelow == height)
+                        rowBelow = 0;
+                    topLeft = field[row * width + col];
+                    topRight = field[row * width + nextCol];
+                    bottomLeft = field[rowBelow * width + col];
+                    bottomRight = field[rowBelow * width + nextCol];
+                    field[(row + half) * width + nextCol] = (bottomRight + topRight) / 2;
+                    sum = bottomLeft + bottomRight;
+                    field[(row + half) * width + halfCol] = (topLeft + sum + topRight) / 4;
+                    field[rowBelow * width + halfCol] = sum / 2;
+                }
+            }
+        }
+        if (pass)
+            memcpy(copy, field, height * width);
+    }
+    // preserved: the fourth quarter is written at 172, not 192, so values[236..255] is never set
+    for (i = 0; i < 64; ++i)
+    {
+        plasma->values[i + 64] = 4 * (i | 0xFFC00000);
+        plasma->values[i] = 0xFF000000;
+        plasma->values[i + 128] = (4 * (64 - i)) | 0xFF000000;
+        plasma->values[i + 172] = 0xFF000000;
+    }
+    return plasma;
+}
+
+int TEXPRO_l_PlasmaUpdate(tTexProceduralStruct* procedural)
+{
+    tTexProcPlasma* plasma;
+    int rotated;
+    long double phaseX;
+    int width;
+    int height;
+    unsigned int offsetX;
+    double nextX;
+    double nextY;
+    unsigned int offsetY;
+    int col;
+    int row;
+    int srcCol;
+    int srcRow;
+    uint32_t* dst;
+
+    plasma = (tTexProcPlasma*)procedural->proceduralTexPtr;
+    rotated = plasma->values[0];
+    memmove(plasma->values, &plasma->values[1], sizeof(plasma->values) - 4); // egyel odébbtoljuk az egészet
+    phaseX = sin(plasma->f1 * 0.017453292);
+    // preserved: a logical and where the two terms beside it are channel masks
+    plasma->values[255] = (rotated & 0xFF000000) + ((uint16_t)rotated << 8) + ((rotated >> 16) && 0xff);
+    width = procedural->width;
+    height = procedural->height;
+    dst = procedural->proceduralPicData;
+    offsetX = (unsigned int)((phaseX + 1.0) * (double)(width >> 1));
+    nextX = plasma->f1 + 1.666;
+    plasma->f1 = (float)nextX;
+    if (nextX >= 360.0)
+        plasma->f1 = (float)(nextX - 360.0);
+    nextY = plasma->f2 + 1.88;
+    offsetY = (unsigned int)((sin(plasma->f2 * 0.017453292) + 1.0) * (double)(height >> 1));
+    plasma->f2 = (float)nextY;
+    if (nextY >= 360.0)
+        plasma->f2 = (float)(nextY - 360.0);
+    for (col = 0; col < width; ++col)
+    {
+        srcCol = col + offsetX;
+        if (srcCol >= width)
+            srcCol -= width;
+        for (row = 0; row < height; ++row)
+        {
+            srcRow = row + offsetY;
+            if (srcRow >= height)
+                srcRow -= height;
+            *dst++ = plasma->values[(plasma->ptr1[row * width + col]
+                                     + plasma->ptr2[srcRow * width + srcCol]) >> 1];
+        }
+    }
+    return 1;
+}
+tTexProcPhoto* TEXPRO_pv_PhotoLoad(char* offset, int size, int width, int height)
+{
+    tTexProcPhoto* photo;
+
+    photo = (tTexProcPhoto*)MEM_p_Alloc(sizeof(tTexProcPhoto));
+    photo->b2 = -1;
+    photo->b1 = -1;
+    photo->b3 = 0;
+    photo->b4 = 0;
+    photo->x = 0;
+    if (size)
+    {
+        LOA_ReadLong(&offset, 0, 2);
+        photo->b1 = LOA_ReadChar(&offset, 0, 1);
+    }
+    return photo;
+}
+
+int TEXPRO_l_PhotoUpdate(tTexProceduralStruct* procedural)
+{
+    tTexProcPhoto* photo;
+    int wasAt;
+    double remaining;
+    int now;
+    int scan;
+    int scanOffset;
+    uint32_t* px;
+    int crossings;
+    int edge;
+    int next;
+    int y0;
+    int y1;
+    int left;
+    int right;
+    int x;
+    int n;
+    unsigned int colour;
+    char requested;
+    char* photoData;
+    uint16_t width;
+    uint16_t height;
+    uint32_t* line;
+    uint32_t* bottom;
+    uint32_t* last;
+    uint32_t* cursor;
+    int* pixel;
+    int* pixelEnd;
+    int span[2];
+    size_t photoSize;
+    tEngTexIntermediateStruct dst;
+    tEngTexIntermediateStruct src;
+
+    photo = (tTexProcPhoto*)procedural->proceduralTexPtr;
+    wasAt = photo->x;
+    if (wasAt && wasAt <= 128)
+    {
+        remaining = photo->remainingTime - TIM_gf_dt;
+        photo->remainingTime = (float)remaining;
+        if (remaining < 0.0)
+            photo->x = 0;
+        else
+            photo->x = (unsigned int)(remaining / photo->f1 * 128.0);
+        now = photo->x;
+        if (now >= wasAt)
+            return 0;
+        scan = wasAt - 1;
+        // preserved: a byte row stride and a byte indent applied to a uint32_t pointer, so every write lands four times too far in
+        scanOffset = scan << 10;
+        while (scan >= photo->x)
+        {
+            if (scan >= 2 && scan <= 125)
+            {
+                px = &procedural->proceduralPicData[scanOffset + 8];
+                crossings = 0;
+                for (edge = 0; edge < 4; ++edge)
+                {
+                    next = (edge + 1) % 4;
+                    y0 = photo->sa[4 + edge];
+                    y1 = photo->sa[4 + next];
+                    // preserved: span[2] is written when a vertex on the scanline is followed by a third crossing
+                    if (y0 == scan)
+                    {
+                        if (y1 == scan)
+                            break;
+                        span[crossings++] = photo->sa[edge];
+                    }
+                    else if ((y0 > scan && y1 < scan) || (y0 < scan && y1 > scan))
+                    {
+                        span[crossings++] = photo->sa[edge]
+                                          + (scan - y0) * (photo->sa[next] - photo->sa[edge]) / (y1 - y0);
+                        if (crossings == 2)
+                            break;
+                    }
+                }
+                if (crossings != 2)
+                {
+                    for (n = 252; n; --n)
+                    {
+                        *px = LIGHT_ul_Interpol2Colors(*px, 0, 0.5);
+                        ++px;
+                    }
+                }
+                else
+                {
+                    left = span[0];
+                    right = span[1];
+                    if (left > right)
+                    {
+                        left = span[1];
+                        right = span[0];
+                    }
+                    if (left > 254)
+                    {
+                        left = 254;
+                        right = 254;
+                    }
+                    else
+                    {
+                        if (left < 2)
+                            left = 2;
+                        if (right > 254)
+                            right = 254;
+                    }
+                    x = 2;
+                    if (left > 2)
+                    {
+                        for (n = left - 2; n; --n)
+                        {
+                            *px = LIGHT_ul_Interpol2Colors(*px, 0, 0.5);
+                            ++px;
+                        }
+                        x = left;
+                    }
+                    if ((scan & 7) != 0)
+                    {
+                        for (; x < right; ++x)
+                        {
+                            colour = ~*px | 0xFF000000;
+                            *px = colour;
+                            if ((x & 7) == 0)
+                                *px = colour | 0xFF00FF00;
+                            ++px;
+                        }
+                    }
+                    else if (x < right)
+                    {
+                        for (n = right - x; n; --n)
+                        {
+                            *px = ~*px | 0xFF00FF00;
+                            ++px;
+                        }
+                        x = right;
+                    }
+                    if (x < 254)
+                    {
+                        for (n = 254 - x; n; --n)
+                        {
+                            *px = LIGHT_ul_Interpol2Colors(*px, 0, 0.5);
+                            ++px;
+                        }
+                    }
+                }
+            }
+            --scan;
+            scanOffset -= 1024;
+        }
+        return 1;
+    }
+    if (!photo->b4)
+    {
+        if (photo->b3 || photo->b2 != photo->b1)
+            photo->b4 = 1;
+        return 0;
+    }
+    requested = photo->b2;
+    photo->b4 = 0;
+    photo->b3 = 0;
+    photo->b1 = requested;
+    if (requested == -1)
+        return 0;
+    memset(&dst, 0, sizeof(dst));
+    dst.flags = 3;
+    if (photo->b1 <= 100)
+    {
+        photoData = SAV_PhotoGet(photo->b1, (int*)&photoSize);
+        if (!photoData || !photoSize)
+            return 0;
+        if (!TEX_l_File_LoadJpeg(photoData, &dst, photoSize) || !dst.imgDataPtr)
+            return 0;       /* a damaged photo: not shown, and nothing of it is read */
+    }
+    width = procedural->width;
+    memcpy(&src, &dst, sizeof(src));
+    dst.imgDataPtr = (char*)procedural->proceduralPicData;
+    dst.colorDepth1 = 32;
+    if (dst.realWidth == width && dst.realHeight == procedural->height)
+    {
+        TEX_l_ConvertPF(&src, &dst);
+    }
+    else
+    {
+        height = procedural->height;
+        dst.realWidth = width;
+        dst.realHeight = height;
+        TEX_l_ConvertSize_24To32(&src, &dst);
+    }
+    pixel = (int*)dst.imgDataPtr;
+    pixelEnd = (int*)&dst.imgDataPtr[4 * procedural->width * procedural->height];
+    while (pixel < pixelEnd)
+    {
+        *pixel = *pixel & 0xFF00FF00 | *((uint8_t*)pixel + 2) | ((uint8_t)*pixel << 16);
+        ++pixel;
+    }
+    cursor = procedural->proceduralPicData;
+    line = &cursor[procedural->width];
+    bottom = &cursor[procedural->width * (procedural->height - 2)];
+    last = &cursor[procedural->width * (procedural->height - 1)];
+    n = 0;
+    if (procedural->width)
+    {
+        do
+        {
+            *cursor++ = -1;
+            *line++ = -1;
+            *bottom++ = -1;
+            *last++ = -1;
+            ++n;
+        } while (n < procedural->width);
+    }
+    cursor = procedural->proceduralPicData;
+    n = 0;
+    if (procedural->height)
+    {
+        do
+        {
+            cursor[0] = -1;
+            cursor[1] = -1;
+            cursor[procedural->width - 2] = -1;
+            cursor[procedural->width - 1] = -1;
+            cursor += procedural->width;
+            ++n;
+        } while (n < procedural->height);
+    }
+    if (photo->x == 129)
+        photo->x = 128;
+    TEX_File_FreeDescription(&src);
+    return 1;
+}
+
+void TEXPRO_Free(tTexProceduralStruct* procedural)
+{
+    tTexProcPlasma* common; // esi
+
+    common = (tTexProcPlasma*)procedural->proceduralTexPtr;  // a water, fire, plasma struktúrának ugyanaz az eleje, ezért ez az egy függvény jó rájuk
+    MEM_Free(common->ptr1);
+    MEM_Free(common->ptr2);
+    MEM_Free(common);
+}
+
+void TEXPRO_PhotoFree(tTexProceduralStruct* procedural)
+{
+    MEM_Free(procedural->proceduralTexPtr);
+}
+
+void TEXPRO_DummyDisrupt(tTexProceduralStruct* procedural) {
+
+}
+
+void TEXPRO_DummyFree(tTexProceduralStruct* procedural) {
+}
+
+void* TEXPRO_pv_EmptyLoad(char* offset, int size, int width, int height) {
+    return NULL;
+}
+
+int TEXPRO_l_DummyUpdate(tTexProceduralStruct* procedural) {
+    return 0;
+}
+
+void TEX_Procedural_Init()
+{
+    int i;
+
+    TEX_gast_ProceduralInterface[0].id = 0;
+    TEX_gast_ProceduralInterface[0].Update = TEXPRO_l_DummyUpdate;
+    TEX_gast_ProceduralInterface[0].Load = TEXPRO_pv_EmptyLoad;
+    TEX_gast_ProceduralInterface[0].Disrupt = TEXPRO_DummyDisrupt;
+    TEX_gast_ProceduralInterface[0].Free = TEXPRO_DummyFree;
+    TEX_gast_ProceduralInterface[1].id = 1;
+    TEX_gast_ProceduralInterface[1].Update = TEXPRO_l_WaterUpdate;
+    TEX_gast_ProceduralInterface[1].Load = (void * (*)(char *, int,  int,  int))TEXPRO_pv_WaterLoad;
+    TEX_gast_ProceduralInterface[1].Disrupt = TEXPRO_WaterDisrupt;
+    TEX_gast_ProceduralInterface[1].Free = TEXPRO_Free;
+    TEX_gast_ProceduralInterface[2].id = 2;
+    TEX_gast_ProceduralInterface[2].Update = TEXPRO_l_FireUpdate;
+    TEX_gast_ProceduralInterface[2].Load = (void * (*)(char *, int,  int,  int))TEXPRO_pv_FireLoad;
+    TEX_gast_ProceduralInterface[2].Disrupt = TEXPRO_DummyDisrupt;
+    TEX_gast_ProceduralInterface[2].Free = TEXPRO_Free;
+    TEX_gast_ProceduralInterface[3].id = 3;
+    TEX_gast_ProceduralInterface[3].Update = TEXPRO_l_MpegUpdate;
+    TEX_gast_ProceduralInterface[3].Load = (void * (*)(char *, int,  int,  int))TEXPRO_pv_MpegLoad;
+    TEX_gast_ProceduralInterface[3].Disrupt = TEXPRO_DummyDisrupt;
+    TEX_gast_ProceduralInterface[3].Free = TEXPRO_MpegFree;
+    TEX_gast_ProceduralInterface[4].id = 4;
+    TEX_gast_ProceduralInterface[4].Update = TEXPRO_l_PhotoUpdate;
+    TEX_gast_ProceduralInterface[4].Load = (void * (*)(char *, int,  int,  int))TEXPRO_pv_PhotoLoad;
+    TEX_gast_ProceduralInterface[4].Disrupt = TEXPRO_DummyDisrupt;
+    TEX_gast_ProceduralInterface[4].Free = TEXPRO_PhotoFree;
+    TEX_gast_ProceduralInterface[5].id = 5;
+    TEX_gast_ProceduralInterface[5].Update = TEXPRO_l_PlasmaUpdate;
+    TEX_gast_ProceduralInterface[5].Load = (void * (*)(char *, int,  int,  int))TEXPRO_pv_PlasmaLoad;
+    TEX_gast_ProceduralInterface[5].Disrupt = TEXPRO_DummyDisrupt;
+    TEX_gast_ProceduralInterface[5].Free = TEXPRO_Free;
+    for (i = 0; i < 256; ++i)
+        TEXPRO_Cos[i] = (unsigned int)(cos((double)i * 0.049087387) * 30.0);
+}
+
+void TEXPRO_Photo_SetMapGao(struct sTexProceduralStruct* procedural, struct sGameObjectMain* gao)
+{
+    tGEOGRO* gro;
+    tTexProcPhoto* photo;
+    int i;
+    int j;
+    double dot;
+    tDDContainerStruct* container;
+    Mtx4x4* absolute;
+    int16_t* coord;
+    float best;
+    int offsetX;
+    int offsetY;
+    float fOffsetX;
+    float fOffsetY;
+    int order[4];
+    Vec3 edge0;
+    Vec3 edge1;
+    Mtx4x4 viewMtx;
+    Vec3* projWalk;
+
+    if (!gpst_DX_stDD || !procedural || !gao)
+        return;
+    if (gpst_DX_stDD->winWidth < 512 || gpst_DX_stDD->winHeight < 256)
+        return;
+    photo = (tTexProcPhoto*)procedural->proceduralTexPtr;
+    gro = (tGEOGRO*)OBJ_p_GetGro(gao);
+    if (!gro)
+        return;
+    if (gro->intf->id != 1 || gro->vertexNum != 4)
+        return;
+    best = 0.0;
+    order[0] = 0;
+    for (i = 1; i <= 3; ++i)
+    {
+        MATH_SubstractVec(&edge0, gro->vertices, &gro->vertices[i]);
+        j = i + 1;
+        if (i + 1 > 3)
+            j = i - 2;
+        MATH_SubstractVec(&edge1, &gro->vertices[j], &gro->vertices[6 - j - i]);
+        dot = (float)(edge1.z * edge0.z + edge1.y * edge0.y + edge1.x * edge0.x);
+        if (dot < 0.0)
+        {
+            dot = -dot;
+            j = 6 - j - i;
+        }
+        if (dot > best)
+        {
+            best = (float)dot;
+            order[1] = i;
+            order[2] = 6 - j - i;
+            order[3] = j;
+        }
+    }
+    offsetX = (gpst_DX_stDD->winWidth - 512) / 2;
+    container = &gpst_DX_stDD->ct;
+    offsetY = (gpst_DX_stDD->winHeight - 256) / 2;
+    absolute = OBJ_pst_GetAbsoluteMatrix(gao);
+    MATH_MulMatrixMatrix(&viewMtx, absolute, &gpst_DX_stDD->ct.cam.cameraMtx);
+    fOffsetX = (float)offsetX;
+    container->cam.viewMtxPtr_setInGRORender = &viewMtx;
+    coord = &photo->sa[4]; // TODO megcsinálni igényesre
+    fOffsetY = (float)offsetY;
+    // preserved: the walk starts in edge0 and advances one Vec3 per corner,
+    // so the third and fourth projections land past edge1, on viewMtx --
+    // the matrix container->cam is pointing at while they are taken.
+    projWalk = &edge0;
+    for (i = 0; i < 4; ++i)
+    {
+        SOFT_TransformAndProject(projWalk, &gro->vertices[order[i]], 1, &container->cam);
+        *(coord - 4) = (unsigned int)((projWalk->x - fOffsetX) * 0.5);
+        *coord = (unsigned int)((projWalk->y - fOffsetY) * 0.5);
+        ++coord;
+        ++projWalk;
+    }
+    // preserved: no test in the file matches 0x10000000, so the reveal this field drives never starts
+    photo->x = 0x10000000;
+    photo->remainingTime = 1.0;
+    photo->f1 = 1.0;
+}

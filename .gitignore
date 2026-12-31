@@ -1,0 +1,23 @@
+# built
+build/
+port/obj/
+for-the-vita/
+*.o
+*.elf
+*.vpk
+# never the game's own files, nor what is made from them
+*.bf
+*.bik
+*.spe
+*.exe
+*.dll
+*.pak
+*.ofc
+*.ova
+*.sav
+*.idx
+*.suprx
+*.skprx
+# what the player puts in game/
+game/*
+!game/PUT-THE-IRISENG-ZIP-HERE.txt

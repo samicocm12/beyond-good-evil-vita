@@ -1,0 +1,64 @@
+// Fixed function, full-screen effects: stage 0 as in ff_f.cg, then up to three stages. Each is a sum of the colour so
+// far, its texel and the texture factor, the first two scaled by a constant plus a multiple of the colour's alpha
+// (d3d9_state.cpp resolveStage). uDot.w 1: stage 1 is then the DOTPRODUCT3 with uDot.
+// MIX: the first texel over the second by its own alpha (BLENDCURRENTALPHA), nothing else.
+// TWICE: the first texel plus the second two times by the alpha of the colour (MODULATEALPHA_ADDCOLOR twice): the veil.
+// SIMPLE: no multiple of the alpha, no dot product. ONE: every texel is the first one's, and two stages at most.
+
+half4 main(
+    half4 vColor : COLOR0,
+    float2 vTex0 : TEXCOORD0,
+    float2 vTex1 : TEXCOORD1,
+    float2 vTex2 : TEXCOORD2,
+    float2 vTex3 : TEXCOORD3,
+    uniform sampler2D uTex0,
+    uniform sampler2D uTex1,
+    uniform sampler2D uTex2,
+    uniform sampler2D uTex3,
+    uniform float4 uTextureMask,
+    uniform float4 uScale,
+    uniform float4 uAddMask,
+    uniform float4 uKeep,
+    uniform float4 uAdd,
+    uniform float4 uAddAlpha,
+    uniform float4 uKeepAlpha,
+    uniform float4 uBias,
+    uniform float4 uBiasColor,
+    uniform float4 uDot) : COLOR
+{
+    half4 t = tex2D(uTex0, vTex0);
+#if defined(MIX)
+    return half4(lerp(half3(tex2D(uTex1, vTex1).rgb), t.rgb, t.a), t.a);
+#elif defined(TWICE)
+    return half4(t.rgb + half3(tex2D(uTex1, vTex1).rgb) * (vColor.a * half(2.0)), vColor.a);
+#elif defined(SUM)
+    // The stages one after the other are shares of the four texels, worked out once a draw.
+    const half4 share = half4(uKeep.x * uKeep.y * uKeep.z, uAdd.x * uKeep.y * uKeep.z, uAdd.y * uKeep.z, uAdd.z);
+    half4 c;
+    c.rgb = t.rgb * share.x + half3(tex2D(uTex1, vTex1).rgb) * share.y + half3(tex2D(uTex2, vTex2).rgb) * share.z
+          + half3(tex2D(uTex3, vTex3).rgb) * share.w;
+    c.a = t.a * (vColor.a * half(uTextureMask.a * uScale.a) + half(uAddMask.a)) + vColor.a * half((1.0 - uTextureMask.a) * uScale.a);
+    return c;
+#else
+    half4 c = saturate(t * (vColor * half4(uTextureMask * uScale) + half4(uAddMask)) + vColor * half4((1.0 - uTextureMask) * uScale));
+#ifdef SIMPLE
+    const half3 keep = half3(uKeep.xyz), add = half3(uAdd.xyz);
+#else
+    half3 keep = half3(uKeep.xyz) + half3(uKeepAlpha.xyz) * c.a;
+    half3 add = half3(uAdd.xyz) + half3(uAddAlpha.xyz) * c.a;
+#endif
+#ifdef ONE
+    c.rgb = saturate(c.rgb * keep.x + t.rgb * add.x + half3(uBiasColor.rgb * uBias.x));
+    c.rgb = saturate(c.rgb * keep.y + half3(uBiasColor.rgb * uBias.y));
+#else
+    half3 t1 = tex2D(uTex1, vTex1).rgb, t2 = tex2D(uTex2, vTex2).rgb, t3 = tex2D(uTex3, vTex3).rgb;
+    c.rgb = saturate(c.rgb * keep.x + t1 * add.x + half3(uBiasColor.rgb * uBias.x));
+#ifndef SIMPLE
+    c.rgb = lerp(c.rgb, saturate(half(4.0) * dot(c.rgb - half(0.5), half3(uDot.rgb))).xxx, half(uDot.w));
+#endif
+    c.rgb = saturate(c.rgb * keep.y + t2 * add.y + half3(uBiasColor.rgb * uBias.y));
+    c.rgb = saturate(c.rgb * keep.z + t3 * add.z + half3(uBiasColor.rgb * uBias.z));
+#endif
+    return c;
+#endif
+}

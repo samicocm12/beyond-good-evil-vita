@@ -1,0 +1,53 @@
+// Fixed function stage 0: vertex colour (the non-texture factors) times the texel where uTextureMask is 1, scaled,
+// plus the texel where uAddMask is 1 (MOD: the texel times the colour, scaled, alone). TEX samples the texture, PROJ divides the coordinates by z first.
+// HAZE: smoke drawn in many layers, MOD unscaled with the fog worked out by the vertex program (ff_v.cg HAZE).
+// Colours in half precision (four components an instruction instead of two), the constant products apart: they are
+// made once a draw, not once a pixel.
+
+half4 main(
+    half4 vColor : COLOR0,
+    float3 vTex0 : TEXCOORD0,
+    uniform sampler2D uTex0,
+    uniform float4 uTextureMask,
+    uniform float4 uScale,
+    uniform float4 uAddMask,
+#ifdef FOG
+    half vFog : TEXCOORD1,
+    uniform float4 uFogColor,
+#endif
+    uniform float4 uAlphaTest) : COLOR
+{
+#ifdef HAZE
+    half4 c = tex2D(uTex0, vTex0.xy) * vColor;
+    c.rgb += half3(uFogColor.rgb) * vFog;
+    return c;
+#else
+#if defined(PROJ)
+    half4 t = tex2Dproj(uTex0, vTex0);
+#elif defined(TEX)
+    half4 t = tex2D(uTex0, vTex0.xy);
+#endif
+#if defined(PROJ) || defined(TEX)
+#if defined(MOD)
+    half4 c = t * (vColor * half4(uScale));     // uTextureMask 1, uAddMask 0
+#elif defined(BLEND)
+    half4 c = half4(lerp(vColor.rgb, t.rgb, vColor.a), vColor.a);     // BLENDDIFFUSEALPHA
+#else
+    const half4 texel = half4(uTextureMask * uScale), plain = half4((1.0 - uTextureMask) * uScale);
+    half4 c = t * (vColor * texel + half4(uAddMask)) + vColor * plain;
+#endif
+#else
+    half4 c = vColor * half4(uScale);
+#endif
+#ifdef ATEST
+    half2 test = half2(uAlphaTest.xy);
+    if (test.x * saturate(c.a) < test.y)
+        discard;
+#endif
+#ifdef FOG
+    const half3 fog = half3(uFogColor.rgb);
+    c.rgb = (saturate(c.rgb) - fog) * saturate(vFog) + fog;
+#endif
+    return c;
+#endif
+}

@@ -1,0 +1,44 @@
+// Fixed function stage 0: vertex colour (the non-texture factors) times the texel where uTextureMask is 1, scaled,
+// plus the texel where uAddMask is 1. TEX samples the texture, PROJ divides the coordinates by z first.
+// Colours in half precision (four components an instruction instead of two), the constant products apart: they are
+// made once a draw, not once a pixel.
+
+half4 main(
+    half4 vColor : COLOR0,
+    float3 vTex0 : TEXCOORD0,
+    uniform sampler2D uTex0,
+    uniform float4 uTextureMask,
+    uniform float4 uScale,
+    uniform float4 uAddMask,
+#ifdef FOG
+    half vFog : TEXCOORD1,
+    uniform float4 uFogColor,
+#endif
+    uniform float4 uAlphaTest) : COLOR
+{
+#if defined(PROJ)
+    half4 t = tex2Dproj(uTex0, vTex0);
+#elif defined(TEX)
+    half4 t = tex2D(uTex0, vTex0.xy);
+#endif
+#if defined(PROJ) || defined(TEX)
+#ifdef BLEND
+    half4 c = half4(lerp(vColor.rgb, t.rgb, vColor.a), vColor.a);     // BLENDDIFFUSEALPHA
+#else
+    const half4 texel = half4(uTextureMask * uScale), plain = half4((1.0 - uTextureMask) * uScale);
+    half4 c = t * (vColor * texel + half4(uAddMask)) + vColor * plain;
+#endif
+#else
+    half4 c = vColor * half4(uScale);
+#endif
+#ifdef ATEST
+    half2 test = half2(uAlphaTest.xy);
+    if (test.x * saturate(c.a) < test.y)
+        discard;
+#endif
+#ifdef FOG
+    const half3 fog = half3(uFogColor.rgb);
+    c.rgb = (saturate(c.rgb) - fog) * saturate(vFog) + fog;
+#endif
+    return c;
+}

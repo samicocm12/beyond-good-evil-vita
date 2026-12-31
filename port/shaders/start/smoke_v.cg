@@ -1,0 +1,60 @@
+#ifdef PATCH
+// Over the small target (smoke_f.cg, PATCH): the picture's four pixels at each of its own, and it and four others, uReach of
+// its pixels away, on its depth, which is in whole tiles.
+#if PATCH == 4
+#define SMALL float2(240.0, 136.0)
+#define TILED float2(256.0, 160.0)
+#else
+#define SMALL float2(480.0, 272.0)
+#define TILED float2(480.0, 288.0)
+#endif
+void main(float2 aPosition, uniform float2 uReach, float4 out vPosition : POSITION, float2 out vTex : TEXCOORD0,
+          float2 out f0 : TEXCOORD1, float2 out f1 : TEXCOORD2, float2 out f2 : TEXCOORD3, float2 out f3 : TEXCOORD4,
+          float2 out vAt : TEXCOORD5, float2 out r0 : TEXCOORD6, float2 out r1 : TEXCOORD7, float2 out r2 : TEXCOORD8, float2 out r3 : TEXCOORD9)
+{
+    const float2 d = float2(0.5 / 960.0, 0.5 / 544.0);
+    vPosition = float4(aPosition, 1.0, 1.0);
+    vTex = aPosition * float2(0.5, -0.5) + 0.5;
+    f0 = vTex - d;
+    f1 = vTex + d;
+    f2 = vTex + float2(d.x, -d.y);
+    f3 = vTex + float2(-d.x, d.y);
+    vAt = vTex * SMALL / TILED;
+    r0 = vAt - uReach / TILED;
+    r1 = vAt + uReach * float2(1.0, -1.0) / TILED;
+    r2 = vAt + uReach * float2(-1.0, 1.0) / TILED;
+    r3 = vAt + uReach / TILED;
+}
+#else
+#ifdef EDGES
+// The small target: its size, what can be read of it (a view of 543 rows), and its depth's, in whole tiles.
+#if EDGES == 4
+#define SMALL float2(240.0, 136.0)
+#define READ  float2(240.0, 135.0)
+#define TILED float2(256.0, 160.0)
+#else
+#define SMALL float2(480.0, 272.0)
+#define READ  float2(480.0, 271.0)
+#define TILED float2(480.0, 288.0)
+#endif
+// Laid on the picture according to depth: where it is on the small target, in its pixels, and the four around.
+void main(float2 aPosition, float4 out vPosition : POSITION, float2 out vTex : TEXCOORD0, float2 out vPlace : TEXCOORD1,
+          float2 out v0 : TEXCOORD2, float2 out v1 : TEXCOORD3, float2 out v2 : TEXCOORD4, float2 out v3 : TEXCOORD5)
+{
+    vPosition = float4(aPosition, 1.0, 1.0);
+    vTex = aPosition * float2(0.5, -0.5) + 0.5;
+    vPlace = vTex * SMALL;
+    v0 = (vPlace - 0.5) / TILED;
+    v1 = (vPlace + float2(0.5, -0.5)) / TILED;
+    v2 = (vPlace + float2(-0.5, 0.5)) / TILED;
+    v3 = (vPlace + 0.5) / TILED;
+}
+#else
+// A quad over the whole target (FrameRenderer::drawSmoke). uStretch: the part of the texture that is on it.
+void main(float2 aPosition, uniform float2 uStretch, float4 out vPosition : POSITION, float2 out vTex : TEXCOORD0)
+{
+    vPosition = float4(aPosition, 1.0, 1.0);
+    vTex = (aPosition * float2(0.5, -0.5) + 0.5) * uStretch;
+}
+#endif
+#endif
