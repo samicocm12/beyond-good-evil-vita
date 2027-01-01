@@ -30,6 +30,7 @@ A port of **Beyond Good & Evil** (2003) to the PS Vita. It is built on [IRIS Eng
 You need:
 
 - a modified Vita or PS TV (HENkaku / Ensō, see [vita.hacks.guide](https://vita.hacks.guide)) with VitaShell and **2.4 GB free** on the memory card;
+- the plugin [CapUnlocker](https://github.com/GrapheneCt/CapUnlocker): **you need it to get the same performance**. It opens the fourth core of the Vita to games;
 - *Beyond Good & Evil*, [GOG version of 2003](https://www.gog.com/game/beyond_good_and_evil), installed on a Windows 10 or 11 PC. The 20th Anniversary Edition will not do.
 
 ### 1. Prepare the Vita
@@ -70,7 +71,7 @@ Do the same with the new program. It copies only what is missing or has changed,
 
 Choose **Later**: the program puts everything in a folder of the PC. Copy its `bgevita` folder to `ux0:data/` and install the VPK when you can.
 
-Two plugins are recommended, not required; the game was played and measured with them: [CapUnlocker](https://github.com/GrapheneCt/CapUnlocker), which opens the fourth core to games, and [PSVshell](https://github.com/Electry/PSVshell), which can raise the CPU to 500 MHz.
+**You need [CapUnlocker](https://github.com/GrapheneCt/CapUnlocker)** to get the performance described here: it opens the fourth core of the Vita to games. Without it the game starts, but runs slower. [PSVshell](https://github.com/Electry/PSVshell) is optional: it can raise the CPU to 500 MHz.
 
 <details>
 <summary>Without the program, by hand</summary>
@@ -118,7 +119,7 @@ On the map, **R** changes the zoom.
 | The game refuses to start | "Enable Unsafe Homebrew" is ticked in HENkaku Settings |
 | The game closes at once | `sally_clean.bf` and `jade.spe` are in `ux0:data/bgevita/` and were copied whole |
 | It stays black after the start | `data/scripts.pak` is there; wait a full minute |
-| It is slow | CapUnlocker is installed; try 500 MHz with PSVshell |
+| It is slow | You need CapUnlocker: check that it is installed; then try 500 MHz with PSVshell |
 
 To report a problem, attach `ux0:data/bgevita/user/debug.log` and `affichage.log`, copied **before** starting the game again: each start replaces them.
 

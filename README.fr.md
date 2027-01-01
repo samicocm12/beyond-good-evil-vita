@@ -30,6 +30,7 @@ Un portage de **Beyond Good & Evil** (2003) sur PS Vita. Il repose sur [IRIS Eng
 Il te faut :
 
 - une Vita ou une PS TV modifiée (HENkaku / Ensō, voir [vita.hacks.guide](https://vita.hacks.guide)) avec VitaShell et **2,4 Go libres** sur la carte mémoire ;
+- le plugin [CapUnlocker](https://github.com/GrapheneCt/CapUnlocker) : **il te le faut pour avoir les mêmes performances**. Il ouvre le quatrième cœur de la Vita aux jeux ;
 - *Beyond Good & Evil*, [version GOG de 2003](https://www.gog.com/game/beyond_good_and_evil), installé sur un PC Windows 10 ou 11. L'édition 20e anniversaire ne convient pas.
 
 ### 1. Prépare la Vita
@@ -70,7 +71,7 @@ Refais la même chose avec le nouveau programme. Il ne copie que ce qui manque o
 
 Choisis **Plus tard** : le programme met tout dans un dossier du PC. Copie son dossier `bgevita` dans `ux0:data/` et installe le VPK quand tu peux.
 
-Deux plugins sont conseillés, pas obligatoires ; le jeu a été joué et mesuré avec eux : [CapUnlocker](https://github.com/GrapheneCt/CapUnlocker), qui ouvre le quatrième cœur aux jeux, et [PSVshell](https://github.com/Electry/PSVshell), qui peut monter le processeur à 500 MHz.
+**Il te faut [CapUnlocker](https://github.com/GrapheneCt/CapUnlocker)** pour avoir les performances décrites ici : il ouvre le quatrième cœur de la Vita aux jeux. Sans lui le jeu démarre, mais il est plus lent. [PSVshell](https://github.com/Electry/PSVshell) est facultatif : il peut monter le processeur à 500 MHz.
 
 <details>
 <summary>Sans le programme, à la main</summary>
@@ -118,7 +119,7 @@ Sur la carte, **R** change le zoom.
 | Le jeu refuse de se lancer | « Activer les homebrews unsafe » est coché dans les Paramètres HENkaku |
 | Le jeu se ferme aussitôt | `sally_clean.bf` et `jade.spe` sont dans `ux0:data/bgevita/` et copiés en entier |
 | L'écran reste noir au démarrage | `data/scripts.pak` est bien là ; attends une minute entière |
-| C'est lent | CapUnlocker est installé ; essaie 500 MHz avec PSVshell |
+| C'est lent | Il te faut CapUnlocker : vérifie qu'il est installé ; puis essaie 500 MHz avec PSVshell |
 
 Pour signaler un problème, joins `ux0:data/bgevita/user/debug.log` et `affichage.log`, copiés **avant** de relancer le jeu : chaque lancement les remplace.
 
