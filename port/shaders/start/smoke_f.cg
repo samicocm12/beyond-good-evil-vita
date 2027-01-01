@@ -1,3 +1,44 @@
+#ifdef LOW
+// The nearest depth of the picture's four pixels, where smoke_depth_f keeps the farthest.
+float4 main(float2 vTex : TEXCOORD0, uniform sampler2D uTex, out float depth : DEPTH) : COLOR
+{
+    const float2 d = float2(0.5 / 960.0, 0.5 / 544.0);
+    depth = min(min(f1tex2D(uTex, vTex - d), f1tex2D(uTex, vTex + d)),
+                min(f1tex2D(uTex, vTex + float2(d.x, -d.y)), f1tex2D(uTex, vTex + float2(-d.x, d.y))));
+    return float4(0.0, 0.0, 0.0, 1.0);
+}
+#else
+#ifdef MASK
+// A quarter of the picture's size: 1 where one of the four by four pixels may be at an edge for EDGES, 0 where none can: all
+// the small pixels they look at, and they themselves, are within the same limit.
+#define TILED float2(480.0, 288.0)
+#define ROW(down) { float r = min(at.y + (down), 271.5) / 288.0; float4 x = (at.x + float4(-0.5, 0.5, 1.5, 2.5)) / 480.0; \
+    float a = f1tex2D(uDepth, float2(x.x, r)), b = f1tex2D(uDepth, float2(x.y, r)); \
+    float c = f1tex2D(uDepth, float2(x.z, r)), d = f1tex2D(uDepth, float2(x.w, r)); \
+    low = min(low, min(min(a, b), min(c, d))); high = max(high, max(max(a, b), max(c, d))); }
+float4 main(float2 vTex : TEXCOORD0, uniform sampler2D uTex, uniform sampler2D uDepth) : COLOR
+{
+    float2 at = floor(vTex * float2(240.0, 136.0)) * 2.0;
+    float low = min(min(f1tex2D(uTex, (at + 0.5) / TILED), f1tex2D(uTex, (at + 1.5) / TILED)),
+                    min(f1tex2D(uTex, (at + float2(1.5, 0.5)) / TILED), f1tex2D(uTex, (at + float2(0.5, 1.5)) / TILED)));
+    float high = low;
+    ROW(-0.5)
+    ROW(0.5)
+    ROW(1.5)
+    ROW(2.5)
+    float edge = high - low > 0.1 - 0.1 * high ? 1.0 : 0.0;
+    return float4(edge, edge, edge, edge);
+}
+#else
+#ifdef PLAIN
+// What was drawn there, stretched, but where MASK says there is an edge: nothing.
+half4 main(float2 vTex : TEXCOORD0, float2 vAt : TEXCOORD1, uniform sampler2D uTex, uniform sampler2D uDepth) : COLOR
+{
+    if (tex2D(uDepth, vTex).r > 0.5)
+        discard;
+    return tex2D(uTex, vAt);
+}
+#else
 #ifdef PATCH
 // The smoke of the picture before, for this one: each small pixel keeps what it held where what is behind is still as far;
 // where something has moved away since, or come, it takes that of the nearest in depth of four others, uReach away
@@ -9,6 +50,8 @@
 #define SMALL float2(480.0, 272.0)
 #define TILED float2(480.0, 288.0)
 #endif
+// A place that is worked out, if by next to nothing: the depth then comes whole, not as a half, too coarse on the console.
+#define WHOLE 0.0000002
 half4 main(float2 vTex : TEXCOORD0, float2 f0 : TEXCOORD1, float2 f1 : TEXCOORD2, float2 f2 : TEXCOORD3, float2 f3 : TEXCOORD4,
            float2 vAt : TEXCOORD5, float2 r0 : TEXCOORD6, float2 r1 : TEXCOORD7, float2 r2 : TEXCOORD8, float2 r3 : TEXCOORD9,
            uniform sampler2D uTex, uniform sampler2D uDepth, uniform sampler2D uFull
@@ -17,19 +60,23 @@ half4 main(float2 vTex : TEXCOORD0, float2 f0 : TEXCOORD1, float2 f1 : TEXCOORD2
 #endif
            ) : COLOR
 {
-    float full = max(max(f1tex2D(uFull, f0), f1tex2D(uFull, f1)), max(f1tex2D(uFull, f2), f1tex2D(uFull, f3)));
+    float full = max(max(f1tex2D(uFull, f0 + WHOLE), f1tex2D(uFull, f1 + WHOLE)), max(f1tex2D(uFull, f2 + WHOLE), f1tex2D(uFull, f3 + WHOLE)));
 #if PATCH == 4
     const float2 e = float2(1.5 / 960.0, 1.5 / 544.0);
     full = max(full, max(max(f1tex2D(uFull, vTex - e), f1tex2D(uFull, vTex + e)),
                          max(f1tex2D(uFull, vTex + float2(e.x, -e.y)), f1tex2D(uFull, vTex + float2(-e.x, e.y)))));
     depth = full;
 #endif
-    float here = abs(f1tex2D(uDepth, vAt) - full);
-    float4 gap = float4(f1tex2D(uDepth, r0), f1tex2D(uDepth, r1), f1tex2D(uDepth, r2), f1tex2D(uDepth, r3));
-    gap = abs(gap - full);
-    float2 top = gap.y < gap.x ? r1 : r0, low = gap.w < gap.z ? r3 : r2;
-    float2 pick = min(gap.z, gap.w) < min(gap.x, gap.y) ? low : top;
-    float least = min(min(gap.x, gap.y), min(gap.z, gap.w));
+    float here = abs(f1tex2D(uDepth, vAt + WHOLE) - full);
+    float a = abs(f1tex2D(uDepth, r0 + WHOLE) - full);
+    float b = abs(f1tex2D(uDepth, r1 + WHOLE) - full);
+    float c = abs(f1tex2D(uDepth, r2 + WHOLE) - full);
+    float d = abs(f1tex2D(uDepth, r3 + WHOLE) - full);
+    float top = min(a, b), low = min(c, d), least = min(top, low);
+    // One number at a time, as in SHORT.
+    float2 pick = b < a ? r1 : r0;
+    if (low < top)
+        pick = d < c ? r3 : r2;
     // 1 - depth goes as one over the distance.
     float2 place = min(here - (0.1 - 0.1 * full), here - least) > 0.0 ? pick * (TILED / SMALL) : vTex;
     return tex2D(uTex, place);
@@ -52,17 +99,18 @@ half4 main(float2 vTex : TEXCOORD0, float2 vPlace : TEXCOORD1, float2 v0 : TEXCO
            float2 v3 : TEXCOORD5, uniform sampler2D uTex, uniform sampler2D uDepth, uniform sampler2D uFull) : COLOR
 {
 #ifdef SHORT
-    // The same choice, worked out only beside an edge.
-    float full = f1tex2D(uFull, vTex), limit = 0.1 - 0.1 * full;
-    float4 gap = float4(abs(float2(f1tex2D(uDepth, v0), f1tex2D(uDepth, v1)) - full), abs(float2(f1tex2D(uDepth, v2), f1tex2D(uDepth, v3)) - full));
-    float2 place = vPlace;
-    float2 wide = max(gap.xy, gap.zw);
-    if (max(wide.x, wide.y) > limit)
-    {
-        float2 pick = min(gap.z, gap.w) < min(gap.x, gap.y) ? (gap.w < gap.z ? float2(1.5, 1.5) : float2(0.5, 1.5))
-                                                            : (gap.y < gap.x ? float2(1.5, 0.5) : float2(0.5, 0.5));
-        place = floor(vPlace - 0.5) + pick;
-    }
+    // The same choice, one number at a time and every place worked out here. Picked as pairs of numbers, under an if, the
+    // console took the wrong one of the four: steps of two pixels around what stands in the mist (the emulator has none).
+    float full = f1tex2D(uFull, vPlace / SMALL);
+    float a = abs(f1tex2D(uDepth, (vPlace - 0.5) / TILED) - full);
+    float b = abs(f1tex2D(uDepth, (vPlace + float2(0.5, -0.5)) / TILED) - full);
+    float c = abs(f1tex2D(uDepth, (vPlace + float2(-0.5, 0.5)) / TILED) - full);
+    float d = abs(f1tex2D(uDepth, (vPlace + 0.5) / TILED) - full);
+    float top = min(a, b), low = min(c, d);
+    float2 pick = float2(b < a ? 1.5 : 0.5, 0.5);
+    if (low < top)
+        pick = float2(d < c ? 1.5 : 0.5, 1.5);
+    float2 place = max(max(a, b), max(c, d)) > 0.1 - 0.1 * full ? floor(vPlace - 0.5) + pick : vPlace;
     return tex2D(uTex, place / READ);
 #else
     // 1 - depth goes as one over the distance.
@@ -101,6 +149,9 @@ half4 main(float2 vTex : TEXCOORD0, uniform sampler2D uTex) : COLOR
 {
     return tex2D(uTex, vTex);
 }
+#endif
+#endif
+#endif
 #endif
 #endif
 #endif

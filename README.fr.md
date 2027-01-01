@@ -102,8 +102,7 @@ Sur la carte, **R** change le zoom.
 
 ## Limites connues
 
-- Version 1.00 : dans la brume épaisse, le bord des objets montre de petites marches. Une correction est à l'essai sur une vraie Vita.
-- La brume épaisse, certains gros effets et le premier boss sont plus lents : environ 22 à 27 images calculées par seconde au boss, au lieu de 30.
+- La brume épaisse, certains gros effets et le premier boss sont plus lents : environ 27 à 29 images calculées par seconde au boss, moins dans ses moments les plus lourds, au lieu de 30.
 - L'image ajoutée entre deux est une estimation : un effet qui change d'un coup peut être faux pendant un soixantième de seconde.
 - On ne peut pas changer les boutons dans le jeu.
 - Pas vérifié : la PS TV, la mise en veille et la reprise, les très longues parties, la collecte de toutes les perles et de tous les animaux sur la Vita.

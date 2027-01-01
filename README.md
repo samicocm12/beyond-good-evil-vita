@@ -102,8 +102,7 @@ On the map, **R** changes the zoom.
 
 ## Known limits
 
-- Version 1.00: in thick mist, the edges of objects show small steps. A fix is being tried on a real Vita.
-- Thick mist, some large effects and the first boss are slower: about 22 to 27 computed pictures per second at the boss, instead of 30.
+- Thick mist, some large effects and the first boss are slower: about 27 to 29 computed pictures per second at the boss, less in its heaviest moments, instead of 30.
 - The picture added in between is a guess: an effect that changes at once can be wrong for a sixtieth of a second.
 - The buttons cannot be changed in the game.
 - Not checked: PS TV, standby and resume, very long sessions, catching every pearl and animal on the Vita.

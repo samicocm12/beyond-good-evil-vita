@@ -4,6 +4,7 @@
 // Direct3D frames on SceGxm (platform/render.h): GPU memory, resources, frame slots (game thread) and the
 // drawing of a frame's scenes (render thread). Used by gxm_device.cpp.
 
+#include <functional>
 #include <platform/render.h>
 #include <platform/sync.h>
 #include <psp2/gxm.h>
@@ -431,6 +432,7 @@ private:
         unsigned int                edgeUnits[3] = {};      // colour, its depth, the picture's depth
         SceGxmFragmentProgram*      shortEdges = nullptr;   // the same in fewer instructions
         unsigned int                shortUnits[3] = {};
+        Texture*                    mask = nullptr;         // where there are edges (smoke_mask_f): the same is done only there
         // The smoke of the picture between for the frame's own (patchSmoke): what it is made on, and how.
         Texture*                    again = nullptr;
         Depth*                      againDepth = nullptr;   // a quarter: its depth, for the edges
@@ -441,6 +443,26 @@ private:
     };
     bool initSmokeEdges(SmokeTarget& s, const SceGxmProgram* vertex, SceGxmShaderPatcherId vertexId, const SceGxmProgram* fragment,
                         SceGxmShaderPatcherId id);
+    bool initSmokeMask(const SceGxmProgram* vertex,
+                       const std::function<const SceGxmProgram*(const char*, SceGxmShaderPatcherId*)>& registerProgram);
+    int quickSmoke() const;                                 // 0: looked for everywhere, 1: where the mask says, 2: nowhere
+    void maskSmoke();
+    void clockShots(const render::Frame& frame, const SceGxmColorSurface* display, SceGxmSyncObject* displaySync, bool stretchDirect);
+    Depth*                          m_smokeLow = nullptr;   // the nearest of the picture's four (smoke_low_f)
+    SceGxmFragmentProgram*          m_smokeLowProgram = nullptr;
+    SceGxmFragmentProgram*          m_smokeMaskProgram = nullptr;
+    SceGxmFragmentProgram*          m_smokePlainProgram = nullptr;
+    SceGxmVertexProgram*            m_smokePlainVertex = nullptr;
+    Texture*                        m_maskFirst = nullptr;      // this picture's, for the run after it
+    Texture*                        m_maskNow[2] = {};          // the run's and the next one's
+    const void*                     m_stencilLaid = nullptr;    // the depth whose stencil holds a run's edges already
+    Depth*                          m_smokeStencil = nullptr;   // for a scene without a depth: its stencil tells the edges
+    bool                            m_stencilThere = false;
+    const void*                     m_stencilKept = nullptr;    // the depth whose stencil it is, when it is kept
+    int                             m_quadStencil = 0;      // smokeQuad: 1 marks, 2 where not marked
+    unsigned int                    m_smokePlainUnits[2] = {};
+    unsigned int                    m_smokeLowUnit = 0, m_smokeMaskUnits[2] = {};
+    bool                            m_smokeLowMade = false;
     bool initSmokePatch(SmokeTarget& s, const SceGxmProgram* vertex, SceGxmShaderPatcherId vertexId, const SceGxmProgram* fragment,
                         SceGxmShaderPatcherId id);
     struct BackView { uint32_t view; float back[16]; };     // from this frame's camera space to the frame before's
@@ -448,6 +470,8 @@ private:
     // What the small target holds: smoke of the picture between.
     struct SmokeDrawn { uint32_t frame = ~0u, scene = 0, part = 0, count = 0, first = 0, last = 0; };
     SmokeDrawn                      m_smokeDrawn;
+    const void*                     m_laidDepths[2] = {};   // what putSmoke read last for sheets: small, picture's
+    const void*                     m_laidColour = nullptr;
     float                           m_smokePace = 0.0f;     // pixels the fastest thing goes between the two pictures
     // What findSmoke found for the first of the two pictures of a frame.
     struct SmokeKept { uint32_t frame, scene, orderCount, first, count, firstDraw, lastDraw; float screens; bool quarter; uint32_t nextFirst, nextCount, sheets; bool apart; };

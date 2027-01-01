@@ -36,3 +36,7 @@ smoke_patch2_v sce_vp_psp2 smoke_v.cg PATCH=2
 smoke_patch2_f sce_fp_psp2 smoke_f.cg PATCH=2
 smoke_patch4_v sce_vp_psp2 smoke_v.cg PATCH=4
 smoke_patch4_f sce_fp_psp2 smoke_f.cg PATCH=4
+smoke_low_f sce_fp_psp2 smoke_f.cg LOW=1
+smoke_mask_f sce_fp_psp2 smoke_f.cg MASK=1
+smoke_plain_v sce_vp_psp2 smoke_v.cg PLAIN=1
+smoke_plain_f sce_fp_psp2 smoke_f.cg PLAIN=1

@@ -704,7 +704,8 @@ bool FrameRenderer::init(SceGxmContext* context, SceGxmShaderPatcher* patcher, v
                               "ff_multi_twice_f", "ff_ramp_f",
                               "smoke_v", "smoke_depth_f", "smoke_f",
                               "smoke_depth4_f", "smoke_edge2_v", "smoke_edge2_f", "smoke_edge4_v", "smoke_edge4_f",
-                              "smoke_short4_f", "smoke_short2_f", "smoke_patch2_v", "smoke_patch2_f", "smoke_patch4_v", "smoke_patch4_f" })
+                              "smoke_short4_f", "smoke_short2_f", "smoke_patch2_v", "smoke_patch2_f", "smoke_patch4_v", "smoke_patch4_f",
+                              "smoke_low_f", "smoke_mask_f", "smoke_plain_v", "smoke_plain_f" })
     {
         const unsigned char* data = fileBinary(name);
         loaded.emplace_back(name, data);
@@ -884,6 +885,11 @@ bool FrameRenderer::init(SceGxmContext* context, SceGxmShaderPatcher* patcher, v
                 const SceGxmProgram* patch = registerProgram(k ? "smoke_patch4_f" : "smoke_patch2_f", &patchId);
                 ready = initSmokePatch(m_smokeTargets[k], patchVertex, patchVertexId, patch, patchId);
             }
+        }
+        if (ready && !initSmokeMask(vertex, registerProgram))
+        {
+            m_smokeLow = nullptr;
+            logError("gxm: smoke is laid with the long program everywhere");
         }
         if (!ready)
         {
@@ -2113,10 +2119,10 @@ void FrameRenderer::setFixedState(ContextState& c, SceGxmContext* context, const
     {
         if (mark == 0xffff || (mark & 0x100))
             sceGxmSetFrontStencilFunc(context, SCE_GXM_STENCIL_FUNC_ALWAYS, SCE_GXM_STENCIL_OP_KEEP, SCE_GXM_STENCIL_OP_KEEP,
-                                      mark == 0xffff ? SCE_GXM_STENCIL_OP_KEEP : SCE_GXM_STENCIL_OP_REPLACE, 0xff, 0xff);
+                                      mark == 0xffff ? SCE_GXM_STENCIL_OP_KEEP : SCE_GXM_STENCIL_OP_REPLACE, 0x7f, 0x7f);
         else
             sceGxmSetFrontStencilFunc(context, SCE_GXM_STENCIL_FUNC_GREATER_EQUAL, SCE_GXM_STENCIL_OP_KEEP,
-                                      SCE_GXM_STENCIL_OP_KEEP, SCE_GXM_STENCIL_OP_KEEP, 0xff, 0xff);
+                                      SCE_GXM_STENCIL_OP_KEEP, SCE_GXM_STENCIL_OP_KEEP, 0x7f, 0x7f);
         sceGxmSetFrontStencilRef(context, mark == 0xffff ? 0u : mark & 0xffu);
         c.mark = mark;
     }
@@ -3732,11 +3738,13 @@ void FrameRenderer::lighten(const render::Frame& frame)
 void FrameRenderer::check(const render::Frame& frame, const SceGxmColorSurface* display, SceGxmSyncObject* displaySync,
                           bool stretchDirect)
 {
+    clockShots(frame, display, displaySync, stretchDirect);
     static const uint32_t every = uint32_t(Config::getInt("debug_gpu_check", 0));
     static const int fault = Config::getInt("debug_gpu_fault", 0);    // 1: a draw left out, 2: the old way against itself
     static uint32_t s_frames = 0, s_wrongFrames = 0, s_scenes = 0;
     static const uint32_t from = uint32_t(Config::getInt("debug_gpu_from", 1100));      // after the menu: the pauses hide its keys
-    if (!every || frame.index < from || frame.index % every || !frame.sceneCount || frame.width != 960 || frame.height != 544)
+    static const uint32_t until = uint32_t(Config::getInt("debug_gpu_until", 0));
+    if (!every || (until && frame.index > until) || frame.index < from || frame.index % every || !frame.sceneCount || frame.width != 960 || frame.height != 544)
         return;
     const int kind = Config::getInt("debug_gpu_smoke", 0);
     // 7: the depth blur laid on the picture itself, recorded both ways (essai.txt, "flous"): the one left out for each.
@@ -3757,7 +3765,7 @@ void FrameRenderer::check(const render::Frame& frame, const SceGxmColorSurface* 
     for (uint32_t i = 0; i < frame.sceneCount && kind >= 10 && kind <= 12; ++i)
         if (!sun && takeSun(frame, frame.scenes[i], &points))
             sun = true, sunAt = i;
-    if (kind && !(kind == 15 ? m_smokeNextOn : kind == 14 ? m_ramps != 0 : kind == 13 ? m_sheetOn : kind >= 10 ? sun : kind == 9 ? true : kind == 8 ? m_smokeNear : kind == 7 ? blurred : kind == 6 ? m_smokeNextOn : kind == 5 ? !m_foldedNow.empty() : kind == 4 ? m_lightOn : m_smokeOn))           // only where there is some
+    if (kind && !(kind >= 16 ? m_sheetOn : kind == 15 ? m_smokeNextOn : kind == 14 ? m_ramps != 0 : kind == 13 ? m_sheetOn : kind >= 10 ? sun : kind == 9 ? true : kind == 8 ? m_smokeNear : kind == 7 ? blurred : kind == 6 ? m_smokeNextOn : kind == 5 ? !m_foldedNow.empty() : kind == 4 ? m_lightOn : m_smokeOn))           // only where there is some
         return;
     struct Picture { const uint8_t* data; uint32_t width, height, stride; bool display; };
     std::vector<Picture> pictures;
@@ -3802,7 +3810,8 @@ void FrameRenderer::check(const render::Frame& frame, const SceGxmColorSurface* 
         m_rampsOff = smoke == 14 && pass < 2;
         // 15: full size against now, and a third picture (_0): the second run laid plainly.
         m_nextPlain = smoke == 15 && !pass;
-        pf_gpu_old = smoke ? (pass < 2 || fault == 2 ? (smoke == 15 ? (pass ? 256 : 0) : smoke == 13 || smoke == 14 ? 0 : smoke == 3 ? 8192 : smoke == 4 ? 2097152 : smoke == 5 ? 1048576 : smoke >= 10 ? 67108864 : smoke == 9 ? 33554432 : smoke == 8 ? 16777216 : smoke == 6 ? 4194304 : smoke == 7 ? 0 : 256) : 0) : pf_gpu_old | 256;
+        // 16: full size (_0), then twice as now (_1, with the depths it read, _2).
+        pf_gpu_old = smoke ? (pass < 2 || fault == 2 ? (smoke >= 16 ? (pass ? 0 : 256) : smoke == 15 ? (pass ? 256 : 0) : smoke == 13 || smoke == 14 ? 0 : smoke == 3 ? 8192 : smoke == 4 ? 2097152 : smoke == 5 ? 1048576 : smoke >= 10 ? 67108864 : smoke == 9 ? 33554432 : smoke == 8 ? 16777216 : smoke == 6 ? 4194304 : smoke == 7 ? 0 : 256) : 0) : pf_gpu_old | 256;
         for (uint32_t i = 0; i < frame.sceneCount && smoke == 7; ++i)
             if (render::DrawCall* d = depthBlur(i, pass < 2))
                 d->count = 0;
@@ -3923,7 +3932,7 @@ void FrameRenderer::check(const render::Frame& frame, const SceGxmColorSurface* 
             memcpy(now.data(), q.data, now.size());
             if (!pass)
             {
-                if (q.display && kind == 15)
+                if (q.display && kind >= 15)
                 {
                     char path[64];
                     snprintf(path, sizeof(path), "ux0:data/bgevita/user/fumee_%u_0.bin", frame.index);
@@ -3945,7 +3954,13 @@ void FrameRenderer::check(const render::Frame& frame, const SceGxmColorSurface* 
                 if (FILE* f = fopen(path, "wb"))
                 {
                     fwrite(now.data(), 1, now.size(), f);
-                    if (pass == 2 && m_smoke)
+                    if (kind >= 16 && pass == 1 && m_laidDepths[1])
+                    {
+                        fwrite(m_laidDepths[0], 1, 480 * 288 * 4, f);
+                        fwrite(m_laidDepths[1], 1, 960 * 544 * 4, f);
+                        fwrite(m_laidColour, 1, 480 * 272 * 4, f);
+                    }
+                    if (kind < 16 && pass == 2 && m_smoke)
                     {
                         fwrite(m_smoke->color->data, 1, m_smoke->color->bytes, f);
                         for (size_t k = 1; k < pictures.size(); ++k)
@@ -4769,7 +4784,7 @@ bool FrameRenderer::layerScene(const render::Frame& frame, uint32_t scene)
         const bool writes = s.depthEnable && s.depthWrite, solid = !s.blendEnable && (s.colorMask == 0xf || (veiled && s.colorMask == 7));
         const bool nearer = s.depthFunc == 2 || s.depthFunc == 4;
         enum { Fixed, Hides, Holes, Layer, Veil } kind = Fixed;
-        if (s.vertexProgram == render::VpClear || own || mark >= 254)
+        if (s.vertexProgram == render::VpClear || own || mark >= 126)
             kind = Fixed;
         else if (writes && solid && nearer)
             kind = s.alphaTest ? Holes : Hides;
@@ -4984,10 +4999,26 @@ void FrameRenderer::sortScene(const render::Frame& frame, uint32_t scene)
 
 // ---- How long the chip takes per picture (setting frame_between) ----------------------------------------------------
 
+// Setting smoke_clock: the mist laid in turn with the long program everywhere and with the two quick ones; 30 pictures of each,
+// the chip's time of each in the log, and now and then the three pictures in files (clockShots).
+namespace
+{
+uint32_t                s_clockTurn = 0;
+bool                    s_clockDrew = false;
+int                     s_clockForce = 0;       // while checking
+std::atomic<uint32_t>   s_clockUs[3], s_clockCount[3];
+
+int clockMode()
+{
+    static const int order[4] = { 0, 1, 0, 2 };
+    return order[s_clockTurn / 30 % 4];
+}
+}
+
 namespace
 {
 
-struct PictureMark { SceGxmNotification done, before; uint32_t submitted; uint32_t entry; bool between; };   // before: the scenes but the last
+struct PictureMark { SceGxmNotification done, before; uint32_t submitted; uint32_t entry; bool between; int clock; };   // before: the scenes but the last
 const uint32_t PictureMarks = 8;
 PictureMark             s_pictures[PictureMarks];
 std::atomic<uint32_t>   s_pictureHead{0};
@@ -5035,6 +5066,11 @@ int FrameRenderer::pictureThread(unsigned int, void*)
             start = freed;
         const uint32_t us = std::min<uint32_t>(earlier + (now - start), 100000u);
         average(m.between ? s_betweenUs : after ? s_afterUs : s_frameUs, us);
+        if (m.clock >= 0 && !m.between && !after)
+        {
+            s_clockUs[m.clock].fetch_add(us, std::memory_order_relaxed);
+            s_clockCount[m.clock].fetch_add(1, std::memory_order_relaxed);
+        }
         after = m.between;
         lastEnd = now;
     }
@@ -5065,6 +5101,24 @@ void FrameRenderer::pictureEnd(SceGxmNotification* done, bool between)
     m.before = s_before;
     s_before.address = nullptr;
     m.between = between;
+    m.clock = -1;
+    if (s_clockDrew && !between)
+    {
+        if (s_clockTurn % 30 >= 3)      // the first ones after a change: the chip may still be on those before
+            m.clock = clockMode();
+        if (++s_clockTurn % 240 == 0)
+        {
+            double ms[3];
+            uint32_t n[3];
+            for (int k = 0; k < 3; ++k)
+            {
+                n[k] = s_clockCount[k].exchange(0, std::memory_order_relaxed);
+                ms[k] = s_clockUs[k].exchange(0, std::memory_order_relaxed) / 1000.0 / std::max(n[k], 1u);
+            }
+            logInfo("CHRONO: puce partout %.2f ms (%u), aux bords %.2f (%u), nulle part %.2f (%u)", ms[0], n[0], ms[1], n[1], ms[2], n[2]);
+        }
+    }
+    s_clockDrew = false;
     s_pictureHead.store(head + 1, std::memory_order_release);
     sceKernelSignalSema(s_pictureReady, 1);
 }
@@ -5866,6 +5920,73 @@ bool FrameRenderer::initSmokeEdges(SmokeTarget& s, const SceGxmProgram* vertex, 
                                                        SCE_GXM_MULTISAMPLE_NONE, &over, vertex, &s.edges) >= 0;
 }
 
+// What tells where the edges are, and the programs that look for them only there; half the size alone.
+bool FrameRenderer::initSmokeMask(const SceGxmProgram* vertex,
+                                  const std::function<const SceGxmProgram*(const char*, SceGxmShaderPatcherId*)>& registerProgram)
+{
+    SmokeTarget& first = m_smokeTargets[0];
+    const auto program = [&](const char* name, const SceGxmProgram* over, std::initializer_list<const char*> samplers, unsigned int* units) -> SceGxmFragmentProgram*
+    {
+        SceGxmShaderPatcherId id = nullptr;
+        const SceGxmProgram* p = registerProgram(name, &id);
+        if (!p)
+            return nullptr;
+        for (const char* s : samplers)
+        {
+            const SceGxmProgramParameter* q = sceGxmProgramFindParameterByName(p, s);
+            if (!q)
+                return nullptr;
+            *units++ = sceGxmProgramParameterGetResourceIndex(q);
+        }
+        SceGxmBlendInfo blend;
+        memset(&blend, 0, sizeof(blend));
+        blend.colorMask = uint8_t(SCE_GXM_COLOR_MASK_R | SCE_GXM_COLOR_MASK_G | SCE_GXM_COLOR_MASK_B);
+        blend.colorFunc = blend.alphaFunc = SCE_GXM_BLEND_FUNC_ADD;
+        blend.colorSrc = blend.alphaSrc = SCE_GXM_BLEND_FACTOR_ONE;
+        blend.colorDst = blend.alphaDst = SCE_GXM_BLEND_FACTOR_SRC_ALPHA;
+        SceGxmFragmentProgram* out = nullptr;
+        return sceGxmShaderPatcherCreateFragmentProgram(m_patcher, id, SCE_GXM_OUTPUT_REGISTER_FORMAT_UCHAR4, SCE_GXM_MULTISAMPLE_NONE,
+                                                        over ? &blend : nullptr, over ? over : vertex, &out) >= 0 ? out : nullptr;
+    };
+    m_smokeLowProgram = program("smoke_low_f", nullptr, { "uTex" }, &m_smokeLowUnit);
+    m_smokeMaskProgram = program("smoke_mask_f", nullptr, { "uTex", "uDepth" }, m_smokeMaskUnits);
+    SceGxmShaderPatcherId plainId = nullptr;
+    const SceGxmProgram* plain = registerProgram("smoke_plain_v", &plainId);
+    const SceGxmProgramParameter* position = plain ? sceGxmProgramFindParameterByName(plain, "aPosition") : nullptr;
+    if (!position)
+        return false;
+    SceGxmVertexAttribute a;
+    memset(&a, 0, sizeof(a));
+    a.format = SCE_GXM_ATTRIBUTE_FORMAT_F32;
+    a.componentCount = 2;
+    a.regIndex = uint16_t(sceGxmProgramParameterGetResourceIndex(position));
+    const SceGxmVertexStream stream = { 8, SCE_GXM_INDEX_SOURCE_INDEX_16BIT };
+    if (sceGxmShaderPatcherCreateVertexProgram(m_patcher, plainId, &a, 1, &stream, 1, &m_smokePlainVertex) < 0)
+        return false;
+    m_smokePlainProgram = program("smoke_plain_f", plain, { "uTex", "uDepth" }, m_smokePlainUnits);
+    if (!m_smokeLowProgram || !m_smokeMaskProgram || !m_smokePlainProgram)
+        return false;
+    render::TextureDesc desc = { texture::FormatARGB8888, 1, false, true, 240, 136 };
+    for (SmokeTarget* s : { &first, &m_smokeNext })
+    {
+        if (!s->color || !s->edges)
+            continue;
+        s->mask = static_cast<Texture*>(createTexture(desc));
+        if (!s->mask)
+            return false;
+        sceGxmTextureSetMinFilter(&s->mask->texture, SCE_GXM_TEXTURE_FILTER_POINT);
+        sceGxmTextureSetMagFilter(&s->mask->texture, SCE_GXM_TEXTURE_FILTER_POINT);
+        sceGxmTextureSetUAddrMode(&s->mask->texture, SCE_GXM_TEXTURE_ADDR_CLAMP);
+        sceGxmTextureSetVAddrMode(&s->mask->texture, SCE_GXM_TEXTURE_ADDR_CLAMP);
+    }
+    m_smokeStencil = static_cast<Depth*>(createDepth(960, 544));
+    if (!m_smokeStencil || !m_smokeStencil->stencil)
+        return false;
+    m_smokeLow = static_cast<Depth*>(createDepth(480, 272));
+    renderTarget(240, 136);
+    return m_smokeLow != nullptr;
+}
+
 bool FrameRenderer::initSmokePatch(SmokeTarget& s, const SceGxmProgram* vertex, SceGxmShaderPatcherId vertexId,
                                    const SceGxmProgram* fragment, SceGxmShaderPatcherId id)
 {
@@ -6509,6 +6630,13 @@ void FrameRenderer::smokeQuad(SceGxmFragmentProgram* program, unsigned int unit,
     sceGxmSetFrontDepthBias(m_context, 0, 0);
     sceGxmSetFrontStencilFunc(m_context, SCE_GXM_STENCIL_FUNC_ALWAYS, SCE_GXM_STENCIL_OP_KEEP, SCE_GXM_STENCIL_OP_KEEP,
                               SCE_GXM_STENCIL_OP_KEEP, 0xff, 0xff);
+    if (m_quadStencil)
+    {   // the highest bit, which layerScene and its marks leave alone
+        sceGxmSetFrontStencilFunc(m_context, m_quadStencil == 1 ? SCE_GXM_STENCIL_FUNC_ALWAYS : SCE_GXM_STENCIL_FUNC_EQUAL,
+                                  SCE_GXM_STENCIL_OP_KEEP, SCE_GXM_STENCIL_OP_KEEP,
+                                  m_quadStencil == 1 ? SCE_GXM_STENCIL_OP_REPLACE : SCE_GXM_STENCIL_OP_KEEP, 0x80, 0x80);
+        sceGxmSetFrontStencilRef(m_context, m_quadStencil == 1 ? 0x80u : 0u);
+    }
     sceGxmSetCullMode(m_context, SCE_GXM_CULL_NONE);
     sceGxmSetVertexProgram(m_context, vertex ? vertex : m_smokeVertex);
     sceGxmSetFragmentProgram(m_context, program);
@@ -6560,6 +6688,80 @@ void FrameRenderer::patchSmoke(const Depth* depth)
     endPart(m_context, width, height, s.againDepth != nullptr, 1);
 }
 
+int FrameRenderer::quickSmoke() const
+{
+    static const int clock = Config::getInt("smoke_clock", 0);
+    return m_smokeLow && m_smoke->mask && m_smoke->part == 2 && !m_layingLight && smokeEdges() ? (!clock ? 1 : m_checking ? s_clockForce : clockMode()) : 0;
+}
+
+// Where the run that was just drawn has edges.
+void FrameRenderer::maskSmoke()
+{
+    sceGxmBeginScene(m_context, 0, renderTarget(240, 136), nullptr, nullptr, nullptr, &m_smoke->mask->surfaces[0], nullptr);
+    SceGxmTexture depths[2];
+    for (int k = 0; k < 2; ++k)
+    {
+        sceGxmTextureInitTiled(&depths[k], (k ? m_smoke->depth : m_smokeLow)->data, SCE_GXM_TEXTURE_FORMAT_F32M_R, 480, 288, 1);
+        sceGxmTextureSetMinFilter(&depths[k], SCE_GXM_TEXTURE_FILTER_POINT);
+        sceGxmTextureSetMagFilter(&depths[k], SCE_GXM_TEXTURE_FILTER_POINT);
+        sceGxmTextureSetUAddrMode(&depths[k], SCE_GXM_TEXTURE_ADDR_CLAMP);
+        sceGxmTextureSetVAddrMode(&depths[k], SCE_GXM_TEXTURE_ADDR_CLAMP);
+    }
+    sceGxmSetFragmentTexture(m_context, m_smokeMaskUnits[1], &depths[1]);
+    smokeQuad(m_smokeMaskProgram, m_smokeMaskUnits[0], depths[0], 240, 136, false, 1.0f);
+    endPart(m_context, 240, 136, false, 1);
+}
+
+// The picture of a frame laid in each of the three ways, in files: to compare them as the console draws them.
+void FrameRenderer::clockShots(const render::Frame& frame, const SceGxmColorSurface* display, SceGxmSyncObject* displaySync, bool stretchDirect)
+{
+    static uint32_t s_mist = 0, s_shots = 0;
+    static const uint32_t most = uint32_t(Config::getInt("smoke_shots", 9));
+    static const bool clock = Config::getInt("smoke_clock", 0) != 0;
+    if (!clock || s_shots >= most || !m_sheetOn || ++s_mist % 220 || !frame.sceneCount || frame.width != 960 || frame.height != 544)
+        return;
+    ++s_shots;
+    std::vector<uint8_t> first;
+    uint32_t alone = 0;         // pixels that change with nothing else changed: the picture reads the one before
+    const std::vector<render::DrawCall> draws(frame.draws, frame.draws + frame.drawCount);
+    const std::vector<render::Scene> scenes(frame.scenes, frame.scenes + frame.sceneCount);
+    m_checking = true;
+    for (int way = 0; way < 4; ++way)
+    {
+        s_clockForce = way % 3;
+        drawFrame(frame, display, displaySync, stretchDirect);
+        waitRecorders();
+        sceGxmFinish(m_context);
+        memcpy(static_cast<void*>(frame.draws), draws.data(), draws.size() * sizeof(render::DrawCall));
+        memcpy(static_cast<void*>(frame.scenes), scenes.data(), scenes.size() * sizeof(render::Scene));
+        char path[64];
+        snprintf(path, sizeof(path), "ux0:data/bgevita/user/pose_%u_%d.bin", s_shots, way);
+        const size_t size = size_t(sceGxmColorSurfaceGetStrideInPixels(display)) * 4 * 544;
+        std::vector<uint8_t> copy(size);
+        memcpy(copy.data(), sceGxmColorSurfaceGetData(display), size);
+        if (way == 3)
+        {
+            for (size_t k = 0; k < size; k += 4)
+                alone += (*reinterpret_cast<const uint32_t*>(&copy[k]) & 0xffffff) != (*reinterpret_cast<const uint32_t*>(&first[k]) & 0xffffff);
+            break;
+        }
+        if (!way)
+            first = copy;
+        if (FILE* f = fopen(path, "wb"))
+        {
+            fwrite(copy.data(), 1, size, f);
+            if (way == 1 && m_smokeTargets[0].mask)
+                fwrite(m_smokeTargets[0].mask->data, 1, 240 * 136 * 4, f);
+            if (way == 1 && m_smokeNext.mask)
+                fwrite(m_smokeNext.mask->data, 1, 240 * 136 * 4, f);
+            fclose(f);
+        }
+    }
+    m_checking = false;
+    s_clockForce = 0;
+    logInfo("CHRONO: images %u de l'image %u, %u pixels changent seuls", s_shots, frame.index, alone);
+}
+
 // What is on the small target, over the picture; depth: the picture's. moved: what patchSmoke made.
 void FrameRenderer::putSmoke(const Depth* depth, bool moved)
 {
@@ -6567,13 +6769,34 @@ void FrameRenderer::putSmoke(const Depth* depth, bool moved)
     const uint32_t height = 544 / m_smoke->part, rows = 543 / m_smoke->part;
     SceGxmTexture smoke = (moved ? m_smoke->again : m_smoke->color)->texture;
     sceGxmTextureSetHeight(&smoke, rows);
-    if (!smokeEdges())
+    int quick = moved ? 0 : quickSmoke();
+    if (quick == 1 && (!m_stencilThere || (m_stencilKept && m_stencilLaid == m_stencilKept)))
+        quick = 0;
+    if (quick == 1 && m_stencilKept)
+        m_stencilLaid = m_stencilKept;
+    static const bool clock = Config::getInt("smoke_clock", 0) != 0;
+    if (clock && !m_checking && !moved && !m_layingNext && smokeEdges())
+        s_clockDrew = true;
+    if (quick == 1)
+    {
+        sceGxmSetFragmentTexture(m_context, m_smokePlainUnits[1], &m_maskNow[m_layingNext]->texture);
+        m_quadStencil = 1;
+        smokeQuad(m_smokePlainProgram, m_smokePlainUnits[0], smoke, 960, 544, false, 1.0f, m_smokePlainVertex);
+        m_quadStencil = 2;          // and the rest as always
+    }
+    if (quick == 2 || !smokeEdges())
     {
         smokeQuad(m_smokePut, m_smokeUnit, smoke, 960, 544, false, float(height) / rows);
         return;
     }
     const bool shorter = m_smoke->shortEdges && !(pf_gpu_old & 8192);
     const unsigned int* units = shorter ? m_smoke->shortUnits : m_smoke->edgeUnits;
+    if (m_checking && !m_layingNext)
+    {
+        m_laidDepths[0] = m_smoke->depth->data;
+        m_laidDepths[1] = depth->data;
+        m_laidColour = m_smoke->color->data;
+    }
     SceGxmTexture depths[2];
     sceGxmTextureInitTiled(&depths[0], (moved && m_smoke->againDepth ? m_smoke->againDepth : m_smoke->depth)->data, SCE_GXM_TEXTURE_FORMAT_F32M_R, alignUp(960 / m_smoke->part, SCE_GXM_TILE_SIZEX),
                            alignUp(height, SCE_GXM_TILE_SIZEY), 1);
@@ -6588,12 +6811,13 @@ void FrameRenderer::putSmoke(const Depth* depth, bool moved)
     }
     smokeQuad(shorter ? m_smoke->shortEdges : m_smoke->edges, units[0], smoke, 960, 544, false, 1.0f,
               m_smoke->edgeVertex);
+    m_quadStencil = 0;
 }
 
 // Setting smoke_edges: 0 never, 1 at a quarter of the size, 2 at half too.
 bool FrameRenderer::smokeEdges() const
 {
-    static const int edges = Config::getInt("smoke_edges", 1);
+    static const int edges = Config::getInt("smoke_edges", 2);
     if (m_layingNext)       // laid plainly, what stands before it is jagged
         return m_smoke->edges && !m_nextPlain && !(pf_gpu_old & 4096) && edges;
     return m_smoke->edges && !m_layingLight && !(pf_gpu_old & 4096) && edges >= (m_smoke->part == 4 || m_smokeSheets ? 1 : 2);
@@ -6608,15 +6832,28 @@ void FrameRenderer::drawSmoke(const render::Frame& frame, const ScenePlan& p, co
     sceGxmDepthStencilSurfaceSetForceLoadMode(&surface, SCE_GXM_DEPTH_STENCIL_FORCE_LOAD_DISABLED);
     sceGxmDepthStencilSurfaceSetForceStoreMode(&surface, !m_layingLight && (smokeEdges() || (!m_layingNext && m_picture == 1)) ? SCE_GXM_DEPTH_STENCIL_FORCE_STORE_ENABLED
                                                                       : SCE_GXM_DEPTH_STENCIL_FORCE_STORE_DISABLED);
-    sceGxmBeginScene(m_context, 0, renderTarget(width, height), nullptr, nullptr, nullptr, &m_smoke->color->surfaces[0], &surface);
     SceGxmTexture texture;
     sceGxmTextureInitTiled(&texture, depth->data, SCE_GXM_TEXTURE_FORMAT_F32M_R, 960, 544, 1);
     sceGxmTextureSetMinFilter(&texture, SCE_GXM_TEXTURE_FILTER_POINT);
     sceGxmTextureSetMagFilter(&texture, SCE_GXM_TEXTURE_FILTER_POINT);
     sceGxmTextureSetUAddrMode(&texture, SCE_GXM_TEXTURE_ADDR_CLAMP);
     sceGxmTextureSetVAddrMode(&texture, SCE_GXM_TEXTURE_ADDR_CLAMP);
+    const bool mask = quickSmoke() == 1;
+    if (mask && !m_smokeLowMade)
+    {
+        m_smokeLowMade = true;      // its colour goes on what is about to be drawn over
+        SceGxmDepthStencilSurface low = m_smokeLow->surface;
+        sceGxmDepthStencilSurfaceSetBackgroundDepth(&low, 1.0f);
+        sceGxmDepthStencilSurfaceSetForceLoadMode(&low, SCE_GXM_DEPTH_STENCIL_FORCE_LOAD_DISABLED);
+        sceGxmDepthStencilSurfaceSetForceStoreMode(&low, SCE_GXM_DEPTH_STENCIL_FORCE_STORE_ENABLED);
+        sceGxmBeginScene(m_context, 0, renderTarget(width, height), nullptr, nullptr, nullptr, &m_smoke->color->surfaces[0], &low);
+        smokeQuad(m_smokeLowProgram, m_smokeLowUnit, texture, width, height, true, 1.0f);
+        endPart(m_context, width, height, true, 1);
+    }
+    sceGxmBeginScene(m_context, 0, renderTarget(width, height), nullptr, nullptr, nullptr, &m_smoke->color->surfaces[0], &surface);
     smokeQuad(m_smoke->depths, m_smoke->depthUnit, texture, width, height, true, 1.0f);
     m_main.state.reset(1.0f / m_smoke->part, 1.0f / m_smoke->part);
+    bool nearer = false;
     // What hides the second run and is only drawn after the first: its depth alone.
     for (uint32_t n = p.smokeFirst + p.smokeCount; m_layingNext && n < first; ++n)
     {
@@ -6634,10 +6871,27 @@ void FrameRenderer::drawSmoke(const render::Frame& frame, const ScenePlan& p, co
         m_programs[index].fragment = fragmentProgram(s);
         draw(m_main, frame, index);
         m_programs[index].fragment = fragment;
+        nearer = true;
     }
     for (uint32_t n = 0; n < count; ++n)
         draw(m_main, frame, m_order[p.firstOrder + first + n]);
     endPart(m_context, width, height, true, count);
+    if (mask && m_layingNext && !nearer && m_maskFirst)
+        m_maskNow[1] = m_maskFirst;     // the same depths
+    else if (mask)
+    {
+        maskSmoke();
+        m_maskNow[m_layingNext] = m_smoke->mask;
+        if (!m_layingNext)
+            m_maskFirst = m_smoke->mask;
+    }
+    if (mask && m_layingNext)
+    {
+        static uint32_t s_runs = 0, s_same = 0;
+        s_same += m_maskNow[1] == m_maskFirst;
+        if (++s_runs % 300 == 0)
+            logInfo("gxm: the edges of the run after the mist were those of the mist %u times of %u", s_same, s_runs);
+    }
     if (m_layingNext)
         return;
     if (m_layingLight)
@@ -6859,6 +7113,7 @@ FrameRenderer::Shown FrameRenderer::drawFrame(const render::Frame& frame, const 
     }
     const bool pictureTimed = timePictures() && !m_checking && !shown.presentScene && !profiling();
     s_before.address = nullptr;
+    m_stencilLaid = nullptr;
     uint32_t scenePrevious = ~0u;
     for (const uint32_t i : m_exec)
     {
@@ -6961,6 +7216,8 @@ FrameRenderer::Shown FrameRenderer::drawFrame(const render::Frame& frame, const 
         const uint32_t runs[3][2] = { { p.smokeFirst, p.smokeCount }, { p.lightFirst, p.lightCount }, { p.orderCount, 0 } };
         uint32_t drawn = count;
         bool withDepth = d != nullptr;
+        m_smokeLowMade = false;
+        m_maskFirst = nullptr;
         for (int run = 0; run < 2; ++run)
         {
             if (!runs[run][1])
@@ -6996,13 +7253,26 @@ FrameRenderer::Shown FrameRenderer::drawFrame(const render::Frame& frame, const 
             }
             // Laid on according to depth, the picture's is read: not while it is the scene's own.
             const bool apart = again && smokeEdges();
+            SceGxmDepthStencilSurface edges;
+            const bool stencil = !(again && !apart) && m_smokeStencil && quickSmoke() == 1;
+            if (stencil)
+            {   // never read nor written: in the chip's tiles alone
+                edges = m_smokeStencil->surface;
+                sceGxmDepthStencilSurfaceSetBackgroundDepth(&edges, 1.0f);
+                sceGxmDepthStencilSurfaceSetForceLoadMode(&edges, SCE_GXM_DEPTH_STENCIL_FORCE_LOAD_DISABLED);
+                sceGxmDepthStencilSurfaceSetForceStoreMode(&edges, SCE_GXM_DEPTH_STENCIL_FORCE_STORE_DISABLED);
+            }
             sceGxmBeginScene(m_context, 0, renderTarget(p.width, p.height), nullptr, nullptr, p.sync, p.color,
-                             again && !apart ? &depth : nullptr);
+                             again && !apart ? &depth : stencil ? &edges : nullptr);
+            m_stencilThere = (again && !apart) || stencil;
+            m_stencilKept = again && !apart ? d->data : nullptr;
             putSmoke(d, moved && !run);
             if (apart)
             {
                 endPart(m_context, p.width, p.height, false, 1);
                 sceGxmBeginScene(m_context, 0, renderTarget(p.width, p.height), nullptr, nullptr, p.sync, p.color, &depth);
+                m_stencilThere = true;
+                m_stencilKept = d->data;
             }
             m_smoke = inUse;
             m_layingLight = false;
