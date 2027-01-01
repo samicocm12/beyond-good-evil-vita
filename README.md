@@ -2,7 +2,7 @@
 
 *[Version française](README.fr.md)*
 
-![The Beluga over Hillys](docs/images/beluga.jpg)
+![Jade and Pey'j](docs/images/cover.jpg)
 
 A port of **Beyond Good & Evil** (2003) to the PS Vita. It is built on [IRIS Engine (irisEng)](https://github.com/ka87/irisEng) by ka87, an open-source reimplementation of the game's engine: that engine was brought to the console, with a display layer written for the Vita's graphics chip.
 
@@ -14,7 +14,7 @@ A port of **Beyond Good & Evil** (2003) to the PS Vita. It is built on [IRIS Eng
 | ![Jade in town](docs/images/town-vita.jpg) | ![In the boat, at night](docs/images/boat-vita.jpg) |
 | ![Jade](docs/images/jade-vita.jpg) | ![The Beluga in space](docs/images/space.jpg) |
 
-*These pictures were taken on a real Vita, except the two of the Beluga, which come from an emulator on PC with the same program and the same files. The ones of the town and of the boat at night are from an older version, before the Vita buttons; the numbers at the top are PSVshell's.*
+*These pictures were taken on a real Vita, except the one of the Beluga in space, which comes from an emulator on PC with the same program and the same files. The ones of the town and of the boat at night are from an older version, before the Vita buttons; the numbers at the top are PSVshell's.*
 
 ## What it offers
 
@@ -100,23 +100,15 @@ On the map, **R** changes the zoom.
 
 ![The map on a real Vita, in French](docs/images/map-vita.jpg)
 
-## Performance
+## Gameplay
 
-![Guards in the mist, on a real Vita](docs/images/guards-vita.jpg)
-
-*On a real Vita. The number at the top left is the pictures shown per second: 30 here, in one of the heaviest rooms.*
-
-Measured while playing on a real Vita, CPU at 500 MHz with CapUnlocker:
-
-- a game of two hours: 29 to 30 computed pictures per second, 60 on screen, almost everywhere;
-- thick mist and some large effects: 30 on screen instead of 60, and lower for a moment in the worst rooms;
-- the first boss: 25 to 30 computed.
-
-At 444 MHz, the port's own setting, the game is less smooth; this has not been measured with the current version.
+<!-- VIDEO -->
+*Video coming soon.*
 
 ## Known limits
 
 - Version 1.00: in thick mist, the edges of objects show small steps. A fix is being tried on a real Vita.
+- Thick mist, some large effects and the first boss are slower: about 22 to 27 computed pictures per second at the boss, instead of 30.
 - The picture added in between is a guess: an effect that changes at once can be wrong for a sixtieth of a second.
 - The buttons cannot be changed in the game.
 - Not checked: PS TV, standby and resume, very long sessions, catching every pearl and animal on the Vita.

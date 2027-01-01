@@ -2,7 +2,7 @@
 
 *[English version](README.md)*
 
-![Le Béluga au-dessus d'Hillys](docs/images/beluga.jpg)
+![Jade et Pey'j](docs/images/cover.jpg)
 
 Un portage de **Beyond Good & Evil** (2003) sur PS Vita. Il repose sur [IRIS Engine (irisEng)](https://github.com/ka87/irisEng) de ka87, une réécriture libre du moteur du jeu : ce moteur a été amené sur la console, avec une couche d'affichage écrite pour la puce graphique de la Vita.
 
@@ -14,7 +14,7 @@ Un portage de **Beyond Good & Evil** (2003) sur PS Vita. Il repose sur [IRIS Eng
 | ![Jade en ville](docs/images/town-vita.jpg) | ![En bateau, la nuit](docs/images/boat-vita.jpg) |
 | ![Jade](docs/images/jade-vita.jpg) | ![Le Béluga dans l'espace](docs/images/space.jpg) |
 
-*Ces images ont été prises sur une vraie Vita, sauf les deux du Béluga, qui viennent d'un émulateur sur PC avec le même programme et les mêmes fichiers. Celles de la ville et du bateau la nuit datent d'une version plus ancienne, avant les boutons de la Vita ; les chiffres en haut sont ceux de PSVshell.*
+*Ces images ont été prises sur une vraie Vita, sauf celle du Béluga dans l'espace, qui vient d'un émulateur sur PC avec le même programme et les mêmes fichiers. Celles de la ville et du bateau la nuit datent d'une version plus ancienne, avant les boutons de la Vita ; les chiffres en haut sont ceux de PSVshell.*
 
 ## Ce qu'il propose
 
@@ -100,23 +100,15 @@ Sur la carte, **R** change le zoom.
 
 ![La carte sur une vraie Vita](docs/images/map-vita.jpg)
 
-## Performances
+## Gameplay
 
-![Des gardes dans la brume, sur une vraie Vita](docs/images/guards-vita.jpg)
-
-*Sur une vraie Vita. Le nombre en haut à gauche est celui des images affichées par seconde : 30 ici, dans une des salles les plus lourdes.*
-
-Mesuré en jouant sur une vraie Vita, processeur à 500 MHz avec CapUnlocker :
-
-- une partie de deux heures : 29 à 30 images calculées par seconde, 60 à l'écran, presque partout ;
-- brume épaisse et certains gros effets : 30 à l'écran au lieu de 60, et moins par moments dans les pires salles ;
-- le premier boss : 25 à 30 images calculées.
-
-À 444 MHz, le réglage du portage lui-même, le jeu est moins fluide ; ce n'est pas mesuré avec la version actuelle.
+<!-- VIDEO -->
+*Vidéo à venir.*
 
 ## Limites connues
 
 - Version 1.00 : dans la brume épaisse, le bord des objets montre de petites marches. Une correction est à l'essai sur une vraie Vita.
+- La brume épaisse, certains gros effets et le premier boss sont plus lents : environ 22 à 27 images calculées par seconde au boss, au lieu de 30.
 - L'image ajoutée entre deux est une estimation : un effet qui change d'un coup peut être faux pendant un soixantième de seconde.
 - On ne peut pas changer les boutons dans le jeu.
 - Pas vérifié : la PS TV, la mise en veille et la reprise, les très longues parties, la collecte de toutes les perles et de tous les animaux sur la Vita.
