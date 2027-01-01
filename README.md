@@ -50,7 +50,7 @@ Leave VitaShell on that screen until the end of the copy.
 3. **Your Vita**: by USB, the program says "Vita found". By Wi-Fi, choose the second line and type the address shown by VitaShell.
 4. Click **Install** and wait for the message "Almost done".
 
-![The window of the program, here in French](docs/images/installer.png)
+![The window of the program](docs/images/installer-en.png)
 
 The window is in French on a French Windows, in English everywhere else. The program changes nothing in your game. All it downloads is [irisEng](https://github.com/ka87/irisEng/releases/tag/version_0_2_3) (138 MB), from its official page. It needs 1.5 GB free on the PC while it works.
 
