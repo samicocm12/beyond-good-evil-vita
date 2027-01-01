@@ -100,11 +100,6 @@ Sur la carte, **R** change le zoom.
 
 ![La carte sur une vraie Vita](docs/images/map-vita.jpg)
 
-## Gameplay
-
-<!-- VIDEO -->
-*Vidéo à venir.*
-
 ## Limites connues
 
 - Version 1.00 : dans la brume épaisse, le bord des objets montre de petites marches. Une correction est à l'essai sur une vraie Vita.

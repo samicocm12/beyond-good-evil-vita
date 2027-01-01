@@ -100,11 +100,6 @@ On the map, **R** changes the zoom.
 
 ![The map on a real Vita, in French](docs/images/map-vita.jpg)
 
-## Gameplay
-
-<!-- VIDEO -->
-*Video coming soon.*
-
 ## Known limits
 
 - Version 1.00: in thick mist, the edges of objects show small steps. A fix is being tried on a real Vita.
