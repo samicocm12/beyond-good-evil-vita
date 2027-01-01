@@ -10,10 +10,11 @@ A port of **Beyond Good & Evil** (2003) to the PS Vita. It is built on [IRIS Eng
 
 | | |
 |---|---|
-| ![Jade and Pey'j on the islet](docs/images/islet.jpg) | ![The factory](docs/images/factory.jpg) |
-| ![The Beluga in space](docs/images/space.jpg) | ![Jade, on a real Vita](docs/images/jade-vita.jpg) |
+| ![In the boat, facing the serpent](docs/images/serpent-vita.jpg) | ![Jade in the cave](docs/images/cave-vita.jpg) |
+| ![Jade in town](docs/images/town-vita.jpg) | ![In the boat, at night](docs/images/boat-vita.jpg) |
+| ![Jade](docs/images/jade-vita.jpg) | ![The Beluga in space](docs/images/space.jpg) |
 
-*The last picture was taken on a real Vita. The others come from an emulator on a PC, with the same program and the same files.*
+*These pictures were taken on a real Vita, except the two of the Beluga, which come from an emulator on PC with the same program and the same files. The ones of the town and of the boat at night are from an older version, before the Vita buttons; the numbers at the top are PSVshell's.*
 
 ## What it offers
 

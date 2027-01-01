@@ -10,10 +10,11 @@ Un portage de **Beyond Good & Evil** (2003) sur PS Vita. Il repose sur [IRIS Eng
 
 | | |
 |---|---|
-| ![Jade et Pey'j sur l'îlot](docs/images/islet.jpg) | ![La fabrique](docs/images/factory.jpg) |
-| ![Le Béluga dans l'espace](docs/images/space.jpg) | ![Jade, sur une vraie Vita](docs/images/jade-vita.jpg) |
+| ![En bateau, face au serpent](docs/images/serpent-vita.jpg) | ![Jade dans la grotte](docs/images/cave-vita.jpg) |
+| ![Jade en ville](docs/images/town-vita.jpg) | ![En bateau, la nuit](docs/images/boat-vita.jpg) |
+| ![Jade](docs/images/jade-vita.jpg) | ![Le Béluga dans l'espace](docs/images/space.jpg) |
 
-*La dernière image a été prise sur une vraie Vita. Les autres viennent d'un émulateur sur PC, avec le même programme et les mêmes fichiers.*
+*Ces images ont été prises sur une vraie Vita, sauf les deux du Béluga, qui viennent d'un émulateur sur PC avec le même programme et les mêmes fichiers. Celles de la ville et du bateau la nuit datent d'une version plus ancienne, avant les boutons de la Vita ; les chiffres en haut sont ceux de PSVshell.*
 
 ## Ce qu'il propose
 
