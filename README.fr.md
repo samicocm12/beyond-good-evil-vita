@@ -30,6 +30,8 @@ Un portage de **Beyond Good & Evil** (2003) sur PS Vita. Il repose sur [IRIS Eng
 
 Il faut une Vita ou une PS TV modifiée (HENkaku / Ensō, voir [vita.hacks.guide](https://vita.hacks.guide)), avec environ **2,4 Go libres** sur la carte mémoire.
 
+**Autorise les homebrews « unsafe »** : application **Paramètres** de la Vita, **Paramètres HENkaku**, coche **Activer les homebrews unsafe**. Sans cela, le jeu ne se lance pas.
+
 Aucun autre plugin n'est nécessaire pour lancer le jeu. Deux sont conseillés ; le jeu a été joué et mesuré avec eux :
 
 - [CapUnlocker](https://github.com/GrapheneCt/CapUnlocker), qui ouvre le quatrième cœur aux jeux ;
@@ -153,6 +155,7 @@ Mesuré en jouant sur une vraie Vita, processeur à 500 MHz avec CapUnlocker :
 
 | Ce que tu vois | À vérifier |
 |---|---|
+| Le jeu refuse de se lancer | « Activer les homebrews unsafe » est coché dans les Paramètres HENkaku (étape 1) |
 | Le jeu se ferme aussitôt | `sally_clean.bf` et `jade.spe` sont dans `ux0:data/irisEng/` et copiés en entier |
 | L'écran reste noir au démarrage | `data/scripts.pak` est bien là ; attends une minute entière |
 | C'est lent | CapUnlocker est installé ; essaie 500 MHz avec PSVshell |
