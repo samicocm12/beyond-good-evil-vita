@@ -17,6 +17,9 @@ half4 main(
 #endif
     uniform float4 uAlphaTest) : COLOR
 {
+#ifdef RAMP
+    return tex2Dproj(uTex0, vTex0) * vColor;    // the alpha alone is kept: how much each place is blurred, from its distance
+#else
 #ifdef HAZE
     half4 c = tex2D(uTex0, vTex0.xy) * vColor;
     c.rgb += half3(uFogColor.rgb) * vFog;
@@ -49,5 +52,6 @@ half4 main(
     c.rgb = (saturate(c.rgb) - fog) * saturate(vFog) + fog;
 #endif
     return c;
+#endif
 #endif
 }

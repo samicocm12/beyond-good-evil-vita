@@ -152,6 +152,7 @@ enum FragmentProgram : uint8_t
     FpFixedMultiMix,            // FpFixedMulti: the first texel over the second by its alpha (ff_multi_f.cg MIX=1)
     FpFixedHaze,                // FpFixedModulateFog unscaled, with VpFixedHaze: thick smoke (ff_f.cg TEX=1 FOG=1 HAZE=1)
     FpFixedMultiTwice,          // FpFixedMulti: the first texel plus twice the second by the vertex alpha (ff_multi_f.cg TWICE=1)
+    FpFixedRamp,                // FpFixedProjectedFog where the alpha alone is kept, texel times vertex alpha (ff_f.cg PROJ=1 RAMP=1)
     FpCount
 };
 

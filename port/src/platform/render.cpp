@@ -257,6 +257,7 @@ const FragmentProgramInfo s_fragmentPrograms[FpCount] = {
     { "ff_multi_mix_f", FLOATS(FixedMultiFragmentConstants), COUNT(s_fixedMultiFragment), s_fixedMultiFragment, 2, 0 },
     { "ff_haze_f", FLOATS(FixedFragmentConstants), COUNT(s_fixedFragment), s_fixedFragment, 1, 0 },
     { "ff_multi_twice_f", FLOATS(FixedMultiFragmentConstants), COUNT(s_fixedMultiFragment), s_fixedMultiFragment, 2, 0 },
+    { "ff_ramp_f", FLOATS(FixedFragmentConstants), COUNT(s_fixedFragment), s_fixedFragment, 1, 0 },
 };
 
 const char* const s_inputNames[UsageCount] = {

@@ -27,95 +27,43 @@ A port of **Beyond Good & Evil** (2003) to the PS Vita. It is built on [IRIS Eng
 
 ## Installation
 
-### 1. Prepare the console
+You need:
 
-You need a modified Vita or PS TV (HENkaku / Ensō, see [vita.hacks.guide](https://vita.hacks.guide)), with about **2.4 GB free** on the memory card.
+- a modified Vita or PS TV (HENkaku / Ensō, see [vita.hacks.guide](https://vita.hacks.guide)) with VitaShell and **2.4 GB free** on the memory card;
+- *Beyond Good & Evil*, [GOG version of 2003](https://www.gog.com/game/beyond_good_and_evil), installed on a Windows 10 or 11 PC. The 20th Anniversary Edition will not do.
 
-**Allow unsafe homebrew**: in the Vita's **Settings** app, open **HENkaku Settings** and tick **Enable Unsafe Homebrew**. Without it the game does not start.
+### 1. On the PC
 
-No other plugin is needed to start the game. Two are recommended, and are the ones it was played and measured with:
+1. Download **`BeyondGoodEvil-Vita-Installer.exe`** (**Releases** page) and open it.
+2. On the Vita, open **VitaShell** and press **SELECT**: with the USB cable plugged in, or by Wi-Fi.
+3. Click **Install**.
 
-- [CapUnlocker](https://github.com/GrapheneCt/CapUnlocker), which opens the fourth core to games;
-- [PSVshell](https://github.com/Electry/PSVshell), which can raise the CPU to 500 MHz.
+![The window of the program, here in French](docs/images/installer.png)
 
----
+The program finds the game, prepares its files and copies them to the Vita. It changes nothing in your game. All it downloads is [irisEng](https://github.com/ka87/irisEng/releases/tag/version_0_2_3) (138 MB), from its official page.
 
-### 2. Get the files
+Windows may say "Windows protected your PC", because the program is not signed: **More info**, then **Run anyway**. Its code is in [`tools/installer`](tools/installer/Installer.cs).
 
-| | |
-|---|---|
-| The game | *Beyond Good & Evil*, [GOG version](https://www.gog.com/game/beyond_good_and_evil), installed on your PC. It is the only version tried; the 20th Anniversary Edition will not do. |
-| irisEng | `irisEng-windows-release-x64-0.2.3.zip`, from [its page](https://github.com/ka87/irisEng/releases/tag/version_0_2_3). It holds the game's scripts, which the next step compiles. |
+### 2. On the Vita
 
----
+1. In VitaShell, open `ux0:`, then **`BeyondGoodEvil.vpk`**, and accept the installation.
+2. Once only: **Settings**, **HENkaku Settings**, tick **Enable Unsafe Homebrew**. Without it the game does not start.
+3. Start the game.
 
-### 3. Prepare the files for the Vita (Windows PC)
+Two plugins are recommended, not required; the game was played and measured with them: [CapUnlocker](https://github.com/GrapheneCt/CapUnlocker), which opens the fourth core to games, and [PSVshell](https://github.com/Electry/PSVshell), which can raise the CPU to 500 MHz.
 
-A small program puts everything in the right place. It does not change your game and downloads nothing. You need **4 GB free** on the PC.
+<details>
+<summary>Without the program, by hand</summary>
 
-#### A. Download this repository
-
-Green **Code** button at the top of the page, then **Download ZIP**. Right-click the ZIP, then **Extract All**, in a short place such as `C:\Games\bge`.
-
-#### B. Put the irisEng zip in the `game` folder
-
-Leave it zipped:
-
-```
-beyond-good-evil-vita-main/
-├── game/        <- the irisEng zip goes here
-├── tools/
-├── README.md
-└── ...
-```
-
-#### C. Open PowerShell in `beyond-good-evil-vita-main`
-
-Click in the **address bar** at the top of the window, type only the word `powershell`, then press **Enter**.
-
-#### D. Paste the command
-
-Copy this line, paste it **in that window** (right-click, or Ctrl + V), then press **Enter**:
+Download this repository (**Code**, **Download ZIP**), put `irisEng-windows-release-x64-0.2.3.zip` in its `game` folder, open PowerShell in the repository's folder and run:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\tools\prepare.ps1
 ```
 
-The window goes through five steps, from `1/5` to `5/5`. When you see `Done`, the folder `for-the-vita` opens by itself. In it is the **`bgevita`** folder: that is the one to copy to the Vita.
+Add `-Game "D:\Games\Beyond Good and Evil"` if the game is not found. Then copy the folder `for-the-vita\bgevita` to `ux0:data/`, and install `BeyondGoodEvil.vpk` (**Releases** page) with VitaShell.
 
-#### If it does not work
-
-| What you see | What to do |
-|---|---|
-| `The game was not found` | Add its folder at the end of the command: `-Game "D:\Games\Beyond Good and Evil"` |
-| `There is no irisEng-windows-release zip` | See B. |
-| `This is not the version this port was made for` | It is not the GOG version of 2003, see step 2. |
-| `Not enough free space` | Free some, or add `-Out "E:\bge"` to write on another drive. |
-| The window closes at once | Do not double-click `prepare.ps1`: open PowerShell first (C), then paste the command (D). |
-
----
-
-### 4. Copy to the Vita
-
-#### A. Copy the game files
-
-With VitaShell (USB or FTP), copy the folder `bgevita` (from `for-the-vita`) to `ux0:data/`. You must have:
-
-```
-ux0:data/bgevita/
-├── sally_clean.bf
-├── jade.spe
-├── engine.ini
-├── vita.cfg
-├── BGEMakingOf.bik   (optional: the "Making of" bonus)
-└── data/
-    ├── scripts.pak
-    └── fonts/
-```
-
-#### B. Install the port
-
-Copy `BeyondGoodEvil.vpk` (from this repository's **Releases** page) to the console and install it with VitaShell.
+</details>
 
 ## Controls
 
@@ -156,7 +104,7 @@ At 444 MHz, the port's own setting, the game is less smooth; this has not been m
 
 | What you see | What to check |
 |---|---|
-| The game refuses to start | "Enable Unsafe Homebrew" is ticked in HENkaku Settings (step 1) |
+| The game refuses to start | "Enable Unsafe Homebrew" is ticked in HENkaku Settings |
 | The game closes at once | `sally_clean.bf` and `jade.spe` are in `ux0:data/bgevita/` and were copied whole |
 | It stays black after the start | `data/scripts.pak` is there; wait a full minute |
 | It is slow | CapUnlocker is installed; try 500 MHz with PSVshell |
@@ -181,7 +129,7 @@ Result: `build/BeyondGoodEvil.vpk`.
 |---|---|
 | `vita/` | irisEng, changed for the Vita (`vita/vita/`: what is new) |
 | `port/` | the display layer: Direct3D 9 calls turned into GXM, and the pictures in between |
-| `tools/` | preparation of the game files |
+| `tools/` | the installer and the preparation of the game files |
 | `game/` | empty: the place for the irisEng zip |
 
 ## Credits

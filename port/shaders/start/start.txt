@@ -21,6 +21,7 @@ ff_near_v sce_vp_psp2 ff_v.cg NEAR=1
 ff_fog_near_v sce_vp_psp2 ff_v.cg FOG=1 NEAR=1
 ff_multi_mix_f sce_fp_psp2 ff_multi_f.cg MIX=1
 ff_multi_twice_f sce_fp_psp2 ff_multi_f.cg TWICE=1
+ff_ramp_f sce_fp_psp2 ff_f.cg PROJ=1 RAMP=1
 smoke_v sce_vp_psp2 smoke_v.cg
 smoke_depth_f sce_fp_psp2 smoke_f.cg DEPTHS=1
 smoke_f sce_fp_psp2 smoke_f.cg
@@ -30,6 +31,7 @@ smoke_edge2_f sce_fp_psp2 smoke_f.cg EDGES=2
 smoke_edge4_v sce_vp_psp2 smoke_v.cg EDGES=4
 smoke_edge4_f sce_fp_psp2 smoke_f.cg EDGES=4
 smoke_short4_f sce_fp_psp2 smoke_f.cg EDGES=4 SHORT=1
+smoke_short2_f sce_fp_psp2 smoke_f.cg EDGES=2 SHORT=1
 smoke_patch2_v sce_vp_psp2 smoke_v.cg PATCH=2
 smoke_patch2_f sce_fp_psp2 smoke_f.cg PATCH=2
 smoke_patch4_v sce_vp_psp2 smoke_v.cg PATCH=4

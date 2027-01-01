@@ -457,6 +457,9 @@ private:
     SmokeTarget                     m_smokeNext;            // of half the size: the second run of a scene (setting smoke_next, in screens)
     bool                            m_layingNext = false, m_smokeNextOn = false, m_smokeNextWas = false;
     bool                            m_smokeSheets = false, m_sheetOn = false;   // sheets of mist in the run in use; in this frame
+    uint32_t                        m_ramps = 0, m_rampsShort = 0;      // draws of distances for the depth blur, since the last log
+    bool                            m_nextPlain = false;    // check(): the second run laid without an eye on the edges
+    bool                            m_rampsOff = false;     // check(): with the long program
     bool                            m_sheetsOff = false;    // check(): the sheets left at full size
     uint32_t                        m_sheetFrames = 0;
     bool                            m_smokeNear = false;    // smoke the view is in, counted as it is seen (findSmoke)
