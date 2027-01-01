@@ -1,4 +1,4 @@
-/* Test aid, driven by ux0:data/irisEng/essai.txt; without that file only the speed is logged.
+/* Test aid, driven by ux0:data/bgevita/essai.txt; without that file only the speed is logged.
      niveau <key> <n>                      the n-th level asked for becomes this one
      touche <from ms> <to ms> <buttons> <lx> <ly> <rx> <ry>   a simulated pad (SceCtrl bits, sticks 0..255)
      pilote <from ms>                      plays by itself from there: taps cross, and fights the cave boss on its state
@@ -31,7 +31,7 @@
 #include "journal.h"
 
 #ifndef VIT_DATA
-#define VIT_DATA "ux0:data/irisEng/"
+#define VIT_DATA "ux0:data/bgevita/"
 #endif
 #define MAX_KEYS 1024
 static struct { unsigned from, to, buttons; unsigned char s[4]; } keys[MAX_KEYS];

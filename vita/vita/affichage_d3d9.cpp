@@ -298,7 +298,7 @@ extern "C" void VIT_Mark(unsigned value) { pf::sampler::mark(value); }
 // ---- Start ------------------------------------------------------------------------------------------------------------
 
 #ifndef DATA
-#define DATA "ux0:data/irisEng"
+#define DATA "ux0:data/bgevita"
 #endif
 
 extern "C" __attribute__((used)) void* Direct3DCreate9(unsigned version)

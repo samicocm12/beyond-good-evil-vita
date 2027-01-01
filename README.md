@@ -80,7 +80,7 @@ Copy this line, paste it **in that window** (right-click, or Ctrl + V), then pre
 powershell -ExecutionPolicy Bypass -File .\tools\prepare.ps1
 ```
 
-The window goes through five steps, from `1/5` to `5/5`. When you see `Done`, the folder `for-the-vita` opens by itself. In it is the **`irisEng`** folder: that is the one to copy to the Vita.
+The window goes through five steps, from `1/5` to `5/5`. When you see `Done`, the folder `for-the-vita` opens by itself. In it is the **`bgevita`** folder: that is the one to copy to the Vita.
 
 #### If it does not work
 
@@ -98,10 +98,10 @@ The window goes through five steps, from `1/5` to `5/5`. When you see `Done`, th
 
 #### A. Copy the game files
 
-With VitaShell (USB or FTP), copy the folder `irisEng` (from `for-the-vita`) to `ux0:data/`. You must have:
+With VitaShell (USB or FTP), copy the folder `bgevita` (from `for-the-vita`) to `ux0:data/`. You must have:
 
 ```
-ux0:data/irisEng/
+ux0:data/bgevita/
 ├── sally_clean.bf
 ├── jade.spe
 ├── engine.ini
@@ -156,13 +156,13 @@ At 444 MHz, the port's own setting, the game is less smooth; this has not been m
 | What you see | What to check |
 |---|---|
 | The game refuses to start | "Enable Unsafe Homebrew" is ticked in HENkaku Settings (step 1) |
-| The game closes at once | `sally_clean.bf` and `jade.spe` are in `ux0:data/irisEng/` and were copied whole |
+| The game closes at once | `sally_clean.bf` and `jade.spe` are in `ux0:data/bgevita/` and were copied whole |
 | It stays black after the start | `data/scripts.pak` is there; wait a full minute |
 | It is slow | CapUnlocker is installed; try 500 MHz with PSVshell |
 
-To report a problem, attach `ux0:data/irisEng/user/debug.log` and `affichage.log`, copied **before** starting the game again: each start replaces them.
+To report a problem, attach `ux0:data/bgevita/user/debug.log` and `affichage.log`, copied **before** starting the game again: each start replaces them.
 
-**Save files:** `ux0:data/irisEng/user/` (`sally.idx` and `slot0.sav` to `slot4.sav`). Copy them together before an update. Installing a new version does not erase them.
+**Save files:** `ux0:data/bgevita/user/` (`sally.idx` and `slot0.sav` to `slot4.sav`). Copy them together before an update. Installing a new version does not erase them.
 
 ## Building
 

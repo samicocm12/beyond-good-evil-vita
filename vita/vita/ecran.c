@@ -16,7 +16,7 @@
 #include <string.h>
 
 #ifndef VIT_DATA
-#define VIT_DATA "ux0:data/irisEng/"
+#define VIT_DATA "ux0:data/bgevita/"
 #endif
 #define CHOICE_FILE VIT_DATA "user/ecran.txt"
 

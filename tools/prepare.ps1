@@ -4,7 +4,7 @@ param([string]$Game, [string]$Iris, [string]$Out)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 if (-not $Out) { $Out = Join-Path $root 'for-the-vita' }
-$dest = Join-Path $Out 'irisEng'
+$dest = Join-Path $Out 'bgevita'
 $work = Join-Path $root 'build\prepare'
 function Stop-Here($text) { Write-Host ''; Write-Host $text -ForegroundColor Red; exit 1 }
 
@@ -66,5 +66,5 @@ $copy = Join-Path $dest 'sally_clean.bf'
 if (-not (Test-Path $copy) -or (Get-Item $copy).Length -ne (Get-Item -LiteralPath $bf).Length) { Copy-Item -LiteralPath $bf $copy }
 $bonus = Join-Path $from 'BGEMakingOf.bik'
 if (Test-Path -LiteralPath $bonus) { Copy-Item -LiteralPath $bonus $dest -Force }
-Write-Host ''; Write-Host "Done. Copy the folder irisEng to ux0:data/ on the Vita: $dest" -ForegroundColor Green
+Write-Host ''; Write-Host "Done. Copy the folder bgevita to ux0:data/ on the Vita: $dest" -ForegroundColor Green
 if (-not $env:NO_EXPLORER) { Start-Process explorer.exe $Out }

@@ -57,7 +57,7 @@ static const char* DPT_l_sz_Base(void)
 #ifdef __vita__
     /* The package holds the program alone; the player copies the game
        folder here. */
-    return "ux0:data/irisEng/";
+    return "ux0:data/bgevita/";
 #endif
     pack = getenv("APPIMAGE");
     if (!pack || !*pack)
@@ -124,8 +124,8 @@ int DPT_b_UserPath(const char* name, char* out, size_t n)
     }
 #elif defined(__vita__)
     /* Saves, settings and logs, in a folder of their own. */
-    SDL_CreateDirectory("ux0:data/irisEng/user");
-    return DPT_l_b_Join(out, n, "ux0:data/irisEng/user/", name);
+    SDL_CreateDirectory("ux0:data/bgevita/user");
+    return DPT_l_b_Join(out, n, "ux0:data/bgevita/user/", name);
 #else
     /* Everywhere else, where the convention is a data directory under
        the user's home rather than a documents folder. SDL's

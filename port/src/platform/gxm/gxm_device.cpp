@@ -248,7 +248,7 @@ void screenshot(const DisplayData* display)
 void writeShot(const Shot& shot)
 {
     char path[64];
-    snprintf(path, sizeof(path), "ux0:data/irisEng/shot_%05u.bmp", unsigned(shot.frame));
+    snprintf(path, sizeof(path), "ux0:data/bgevita/shot_%05u.bmp", unsigned(shot.frame));
     FILE* f = fopen(path, "wb");
     if (!f)
         return;

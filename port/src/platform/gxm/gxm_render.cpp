@@ -2370,7 +2370,7 @@ static void dumpLayers(const render::Frame& frame, double screens)
     if (!from || screens < from || files >= 8 || (files && frame.index < last + 20))
         return;
     char path[64];
-    snprintf(path, sizeof(path), "ux0:data/irisEng/user/couches_%u.bin", files++);
+    snprintf(path, sizeof(path), "ux0:data/bgevita/user/couches_%u.bin", files++);
     last = frame.index;
     FILE* f = fopen(path, "wb");
     if (!f)
@@ -2546,7 +2546,7 @@ static void timedShot(const render::Frame& frame)
     else if (picture && frame.index >= asked + 3)
     {
         char path[64];
-        snprintf(path, sizeof(path), "ux0:data/irisEng/shot_%04u.bmp", unsigned(second));
+        snprintf(path, sizeof(path), "ux0:data/bgevita/shot_%04u.bmp", unsigned(second));
         writeSurface(picture, path);
         picture = nullptr;
     }
@@ -2805,7 +2805,7 @@ void FrameRenderer::planFrame(const render::Frame& frame, bool stretchDirect)
             if (!t || t->desc.cube)
                 continue;
             char path[64];
-            snprintf(path, sizeof(path), "ux0:data/irisEng/surf_%02u.bmp", unsigned(i));
+            snprintf(path, sizeof(path), "ux0:data/bgevita/surf_%02u.bmp", unsigned(i));
             writeSurface(t, path);
         }
     m_plan.resize(frame.sceneCount);
@@ -3905,7 +3905,7 @@ void FrameRenderer::check(const render::Frame& frame, const SceGxmColorSurface* 
             if (q.display && Config::getInt("debug_gpu_pictures", Config::getInt("debug_gpu_smoke", 0)) && (pass == 1 || pass == (truth ? 3 : 2)))
             {
                 char path[64];
-                snprintf(path, sizeof(path), "ux0:data/irisEng/user/fumee_%u_%d.bin", frame.index, pass);
+                snprintf(path, sizeof(path), "ux0:data/bgevita/user/fumee_%u_%d.bin", frame.index, pass);
                 if (FILE* f = fopen(path, "wb"))
                 {
                     fwrite(now.data(), 1, now.size(), f);
@@ -5686,7 +5686,7 @@ bool FrameRenderer::between(const render::Frame& frame, const SceGxmColorSurface
             }
             sceGxmFinish(m_context);
             char path[64];
-            snprintf(path, sizeof(path), "ux0:data/irisEng/user/entre_%u_%d.bin", frame.index, pass);
+            snprintf(path, sizeof(path), "ux0:data/bgevita/user/entre_%u_%d.bin", frame.index, pass);
             if (FILE* f = fopen(path, "wb"))
             {
                 fwrite(sceGxmColorSurfaceGetData(display), 1, sceGxmColorSurfaceGetStrideInPixels(display) * 4 * 544, f);
@@ -5715,7 +5715,7 @@ bool FrameRenderer::between(const render::Frame& frame, const SceGxmColorSurface
             memcpy(static_cast<void*>(frame.draws), m_keptDraws.data(), m_keptDraws.size() * sizeof(render::DrawCall));
             memcpy(static_cast<void*>(frame.scenes), m_keptScenes.data(), m_keptScenes.size() * sizeof(render::Scene));
             char path[64];
-            snprintf(path, sizeof(path), "ux0:data/irisEng/user/fumee_%u_%d.bin", frame.index, pass);
+            snprintf(path, sizeof(path), "ux0:data/bgevita/user/fumee_%u_%d.bin", frame.index, pass);
             if (FILE* f = fopen(path, "wb"))
             {
                 fwrite(sceGxmColorSurfaceGetData(display), 1, sceGxmColorSurfaceGetStrideInPixels(display) * 4 * 544, f);

@@ -80,7 +80,7 @@ Copie cette ligne, colle-la **dans cette fenêtre** (clic droit, ou Ctrl + V), p
 powershell -ExecutionPolicy Bypass -File .\tools\prepare.ps1
 ```
 
-La fenêtre passe par cinq étapes, de `1/5` à `5/5`. Quand tu vois `Done`, le dossier `for-the-vita` s'ouvre tout seul. Il contient le dossier **`irisEng`** : c'est celui à copier sur la Vita.
+La fenêtre passe par cinq étapes, de `1/5` à `5/5`. Quand tu vois `Done`, le dossier `for-the-vita` s'ouvre tout seul. Il contient le dossier **`bgevita`** : c'est celui à copier sur la Vita.
 
 #### Si ça ne marche pas
 
@@ -98,10 +98,10 @@ La fenêtre passe par cinq étapes, de `1/5` à `5/5`. Quand tu vois `Done`, le 
 
 #### A. Copier les fichiers du jeu
 
-Avec VitaShell (USB ou FTP), copie le dossier `irisEng` (de `for-the-vita`) dans `ux0:data/`. Tu dois avoir :
+Avec VitaShell (USB ou FTP), copie le dossier `bgevita` (de `for-the-vita`) dans `ux0:data/`. Tu dois avoir :
 
 ```
-ux0:data/irisEng/
+ux0:data/bgevita/
 ├── sally_clean.bf
 ├── jade.spe
 ├── engine.ini
@@ -156,13 +156,13 @@ Mesuré en jouant sur une vraie Vita, processeur à 500 MHz avec CapUnlocker :
 | Ce que tu vois | À vérifier |
 |---|---|
 | Le jeu refuse de se lancer | « Activer les homebrews unsafe » est coché dans les Paramètres HENkaku (étape 1) |
-| Le jeu se ferme aussitôt | `sally_clean.bf` et `jade.spe` sont dans `ux0:data/irisEng/` et copiés en entier |
+| Le jeu se ferme aussitôt | `sally_clean.bf` et `jade.spe` sont dans `ux0:data/bgevita/` et copiés en entier |
 | L'écran reste noir au démarrage | `data/scripts.pak` est bien là ; attends une minute entière |
 | C'est lent | CapUnlocker est installé ; essaie 500 MHz avec PSVshell |
 
-Pour signaler un problème, joins `ux0:data/irisEng/user/debug.log` et `affichage.log`, copiés **avant** de relancer le jeu : chaque lancement les remplace.
+Pour signaler un problème, joins `ux0:data/bgevita/user/debug.log` et `affichage.log`, copiés **avant** de relancer le jeu : chaque lancement les remplace.
 
-**Sauvegardes :** `ux0:data/irisEng/user/` (`sally.idx` et `slot0.sav` à `slot4.sav`). Copie-les ensemble avant une mise à jour. Installer une nouvelle version ne les efface pas.
+**Sauvegardes :** `ux0:data/bgevita/user/` (`sally.idx` et `slot0.sav` à `slot4.sav`). Copie-les ensemble avant une mise à jour. Installer une nouvelle version ne les efface pas.
 
 ## Compiler
 
