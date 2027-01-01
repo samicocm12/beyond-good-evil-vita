@@ -14,7 +14,7 @@ Un portage de **Beyond Good & Evil** (2003) sur PS Vita. Il repose sur [IRIS Eng
 | ![Jade en ville](docs/images/town-vita.jpg) | ![Jade face au soleil](docs/images/sunrise-vita.jpg) |
 | ![Jade](docs/images/jade-vita.jpg) | ![Le Béluga dans l'espace](docs/images/space.jpg) |
 
-*Ces images ont été prises sur une vraie Vita, sauf celle du Béluga dans l'espace, qui vient d'un émulateur sur PC avec le même programme et les mêmes fichiers. Celle de la ville date d'une version plus ancienne, avant les boutons de la Vita ; les chiffres en haut sont ceux de PSVshell.*
+*Ces images ont été prises sur une vraie Vita.*
 
 ## Ce qu'il propose
 

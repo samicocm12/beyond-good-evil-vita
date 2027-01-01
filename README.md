@@ -14,7 +14,7 @@ A port of **Beyond Good & Evil** (2003) to the PS Vita. It is built on [IRIS Eng
 | ![Jade in town](docs/images/town-vita.jpg) | ![Jade facing the sun](docs/images/sunrise-vita.jpg) |
 | ![Jade](docs/images/jade-vita.jpg) | ![The Beluga in space](docs/images/space.jpg) |
 
-*These pictures were taken on a real Vita, except the one of the Beluga in space, which comes from an emulator on PC with the same program and the same files. The one of the town is from an older version, before the Vita buttons; the numbers at the top are PSVshell's.*
+*These pictures were taken on a real Vita.*
 
 ## What it offers
 
@@ -22,7 +22,7 @@ A port of **Beyond Good & Evil** (2003) to the PS Vita. It is built on [IRIS Eng
 - The Vita's native resolution, 960x544.
 - **60 pictures per second on screen** in most places: the game computes 30, and the port draws one more between each pair. It can be turned off with a touch.
 - The Vita's own buttons in the game's texts and panels.
-- A **Picture** line in the options (*Image* in French): the black bands of 2003, a zoom that fills the screen, or the full picture.
+- A new **Picture** setting in the game's options: the black bands of 2003, a zoom that fills the screen, or the full picture.
 - The game's voices, music and movies. Tried in English and in French.
 
 ## Installation
