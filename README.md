@@ -32,23 +32,43 @@ You need:
 - a modified Vita or PS TV (HENkaku / Ensō, see [vita.hacks.guide](https://vita.hacks.guide)) with VitaShell and **2.4 GB free** on the memory card;
 - *Beyond Good & Evil*, [GOG version of 2003](https://www.gog.com/game/beyond_good_and_evil), installed on a Windows 10 or 11 PC. The 20th Anniversary Edition will not do.
 
-### 1. On the PC
+### 1. Prepare the Vita
 
-1. Download **`BeyondGoodEvil-Vita-Installer.exe`** (**Releases** page) and open it.
-2. On the Vita, open **VitaShell** and press **SELECT**: with the USB cable plugged in, or by Wi-Fi.
-3. Click **Install**.
+Once only: **Settings**, **HENkaku Settings**, tick **Enable Unsafe Homebrew**. Without it the game does not start.
+
+Then open **VitaShell** and choose how the files will travel. **SELECT** starts either USB or FTP; to change which, press **START** in VitaShell and look for **SELECT button**.
+
+- **By USB cable**: plug the Vita into the PC, press **SELECT**.
+- **By Wi-Fi**: the Vita and the PC on the same network, press **SELECT**. VitaShell shows an address such as `192.168.1.20:1337`: note it.
+
+Leave VitaShell on that screen until the end of the copy.
+
+### 2. Run the program on the PC
+
+1. Download **`BeyondGoodEvil-Vita-Installer.exe`** from the **Releases** page and open it. Nothing else to download: the VPK is inside.
+2. **Your game**: the folder is normally found by itself. If not, click the button beside it and choose the one that contains `sally_clean.bf`.
+3. **Your Vita**: by USB, the program says "Vita found". By Wi-Fi, choose the second line and type the address shown by VitaShell.
+4. Click **Install** and wait for the message "Almost done".
 
 ![The window of the program, here in French](docs/images/installer.png)
 
-The program finds the game, prepares its files and copies them to the Vita. It changes nothing in your game. All it downloads is [irisEng](https://github.com/ka87/irisEng/releases/tag/version_0_2_3) (138 MB), from its official page.
+The window is in French on a French Windows, in English everywhere else. The program changes nothing in your game. All it downloads is [irisEng](https://github.com/ka87/irisEng/releases/tag/version_0_2_3) (138 MB), from its official page. It needs 1.5 GB free on the PC while it works.
 
 Windows may say "Windows protected your PC", because the program is not signed: **More info**, then **Run anyway**. Its code is in [`tools/installer`](tools/installer/Installer.cs).
 
-### 2. On the Vita
+### 3. Finish on the Vita
 
-1. In VitaShell, open `ux0:`, then **`BeyondGoodEvil.vpk`**, and accept the installation.
-2. Once only: **Settings**, **HENkaku Settings**, tick **Enable Unsafe Homebrew**. Without it the game does not start.
-3. Start the game.
+1. Leave the USB or FTP screen of VitaShell with **Circle**.
+2. Open `ux0:`, then **`BeyondGoodEvil.vpk`**, and accept the installation.
+3. Start the game from its bubble.
+
+### Updating
+
+Do the same with the new program. It copies only what is missing or has changed, and keeps your saves and your settings. Then install `BeyondGoodEvil.vpk` again with VitaShell.
+
+### No Vita at hand?
+
+Choose **Later**: the program puts everything in a folder of the PC. Copy its `bgevita` folder to `ux0:data/` and install the VPK when you can.
 
 Two plugins are recommended, not required; the game was played and measured with them: [CapUnlocker](https://github.com/GrapheneCt/CapUnlocker), which opens the fourth core to games, and [PSVshell](https://github.com/Electry/PSVshell), which can raise the CPU to 500 MHz.
 
@@ -96,6 +116,7 @@ At 444 MHz, the port's own setting, the game is less smooth; this has not been m
 
 ## Known limits
 
+- Version 1.00: in thick mist, the edges of objects show small steps. A fix is being tried on a real Vita.
 - The picture added in between is a guess: an effect that changes at once can be wrong for a sixtieth of a second.
 - The buttons cannot be changed in the game.
 - Not checked: PS TV, standby and resume, very long sessions, catching every pearl and animal on the Vita.
@@ -104,6 +125,10 @@ At 444 MHz, the port's own setting, the game is less smooth; this has not been m
 
 | What you see | What to check |
 |---|---|
+| "Waiting for the Vita" | VitaShell is on its USB screen, and the cable carries data, not only power; or use Wi-Fi |
+| "The Vita does not answer" | The FTP screen of VitaShell is open, the address is the one it shows, both are on the same network |
+| "This is not the right version of the game" | It must be the GOG version of 2003, not the 20th Anniversary Edition |
+| The copy stopped | Click **Install** again: what was copied whole is not copied again |
 | The game refuses to start | "Enable Unsafe Homebrew" is ticked in HENkaku Settings |
 | The game closes at once | `sally_clean.bf` and `jade.spe` are in `ux0:data/bgevita/` and were copied whole |
 | It stays black after the start | `data/scripts.pak` is there; wait a full minute |
