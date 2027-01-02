@@ -71,7 +71,7 @@ Do the same with the two new files. The installer copies only what is missing or
 
 ### No Vita at hand?
 
-Choose **Later**: the program puts everything in a folder of the PC. Copy its `bgevita` folder to `ux0:data/` and install the VPK when you can.
+Choose **Later**: the program puts everything in a folder of the PC. **Choose a folder other than the one that holds the installer and the VPK**, otherwise it stops and says that the VPK is in use. Copy its `bgevita` folder to `ux0:data/` and install the VPK when you can.
 
 **You need [CapUnlocker](https://github.com/GrapheneCt/CapUnlocker)** to get the performance described here: it opens the fourth core of the Vita to games. Without it the game starts, but runs slower. [PSVshell](https://github.com/Electry/PSVshell) is optional: it can raise the CPU to 500 MHz.
 
@@ -117,6 +117,7 @@ On the map, **R** changes the zoom.
 | "Waiting for the Vita" | VitaShell is on its USB screen, and the cable carries data, not only power; or use Wi-Fi |
 | "The Vita does not answer" | The FTP screen of VitaShell is open, the address is the one it shows, both are on the same network |
 | "This is not the right version of the game" | It must be the GOG version of 2003, not the 20th Anniversary Edition |
+| The VPK is in use by another process | With **Later**, choose a folder other than the one that holds the installer and the VPK |
 | The copy stopped | Click **Install** again: what was copied whole is not copied again |
 | The game refuses to start | "Enable Unsafe Homebrew" is ticked in HENkaku Settings |
 | The game closes at once | `sally_clean.bf` and `jade.spe` are in `ux0:data/bgevita/` and were copied whole |

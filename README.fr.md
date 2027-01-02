@@ -71,7 +71,7 @@ Refais la même chose avec les deux nouveaux fichiers. L'installateur ne copie q
 
 ### Pas de Vita sous la main ?
 
-Choisis **Plus tard** : le programme met tout dans un dossier du PC. Copie son dossier `bgevita` dans `ux0:data/` et installe le VPK quand tu peux.
+Choisis **Plus tard** : le programme met tout dans un dossier du PC. **Prends un autre dossier que celui où se trouvent l'installateur et le VPK**, sinon il s'arrête en disant que le VPK est utilisé. Copie son dossier `bgevita` dans `ux0:data/` et installe le VPK quand tu peux.
 
 **Il te faut [CapUnlocker](https://github.com/GrapheneCt/CapUnlocker)** pour avoir les performances décrites ici : il ouvre le quatrième cœur de la Vita aux jeux. Sans lui le jeu démarre, mais il est plus lent. [PSVshell](https://github.com/Electry/PSVshell) est facultatif : il peut monter le processeur à 500 MHz.
 
@@ -117,6 +117,7 @@ Sur la carte, **R** change le zoom.
 | « En attente de la Vita » | VitaShell est sur son écran USB, et le câble transmet les données, pas seulement le courant ; sinon, passe par le Wi-Fi |
 | « La Vita ne répond pas » | L'écran FTP de VitaShell est ouvert, l'adresse est celle qu'il affiche, et les deux sont sur le même réseau |
 | « Ce n'est pas la bonne version du jeu » | Il faut la version GOG de 2003, pas l'édition 20e anniversaire |
+| Le VPK est utilisé par un autre processus | Avec **Plus tard**, prends un autre dossier que celui où se trouvent l'installateur et le VPK |
 | La copie s'est arrêtée | Clique de nouveau sur **Installer** : ce qui est déjà copié en entier n'est pas recopié |
 | Le jeu refuse de se lancer | « Activer les homebrews unsafe » est coché dans les Paramètres HENkaku |
 | Le jeu se ferme aussitôt | `sally_clean.bf` et `jade.spe` sont dans `ux0:data/bgevita/` et copiés en entier |
