@@ -46,7 +46,7 @@ Leave VitaShell on that screen until the end of the copy.
 
 ### 2. Run the program on the PC
 
-1. Download **`BeyondGoodEvil-Vita-Installer.exe`** from the **Releases** page and open it. Nothing else to download: the VPK is inside.
+1. Download **both files** from the **Releases** page, **`BeyondGoodEvil-Vita-Installer.exe`** and **`BeyondGoodEvil.vpk`**, into the same folder. Then open the installer: it finds the VPK beside it.
 2. **Your game**: the folder is normally found by itself. If not, click the button beside it and choose the one that contains `sally_clean.bf`.
 3. **Your Vita**: by USB, the program says "Vita found". By Wi-Fi, choose the second line and type the address shown by VitaShell.
 4. Click **Install** and wait for the message "Almost done".
@@ -57,6 +57,8 @@ The window is in French on a French Windows, in English everywhere else. The pro
 
 Windows may say "Windows protected your PC", because the program is not signed: **More info**, then **Run anyway**. Its code is in [`tools/installer`](tools/installer/Installer.cs).
 
+A few antivirus programs may flag it: 3 out of 70 [on VirusTotal](https://www.virustotal.com/gui/file/90cea2ccfca4f5b109e8680530fbbdc42233f52f26a1bf0e261d0fb5dc39582b) on 2 January 2027, with generic names and no known malware. We believe these are false alarms: the program is new, not signed, downloads irisEng and copies files over the network. SHA-256 of the installer: `90cea2ccfca4f5b109e8680530fbbdc42233f52f26a1bf0e261d0fb5dc39582b`. If you would rather not run it, follow the steps without the installer, below.
+
 ### 3. Finish on the Vita
 
 1. Leave the USB or FTP screen of VitaShell with **Circle**.
@@ -65,7 +67,7 @@ Windows may say "Windows protected your PC", because the program is not signed: 
 
 ### Updating
 
-Do the same with the new program. It copies only what is missing or has changed, and keeps your saves and your settings. Then install `BeyondGoodEvil.vpk` again with VitaShell.
+Do the same with the two new files. The installer copies only what is missing or has changed, and keeps your saves and your settings. Then install `BeyondGoodEvil.vpk` again with VitaShell.
 
 ### No Vita at hand?
 

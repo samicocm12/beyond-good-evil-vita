@@ -20,7 +20,10 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Beyond Good & Evil - PS Vita installer")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyProduct("Beyond Good & Evil for PS Vita (unofficial port)")]
+[assembly: AssemblyCompany("SamTheDev01")]
+[assembly: AssemblyCopyright("GPL v3, source on GitHub: samicocm12/beyond-good-evil-vita")]
+[assembly: AssemblyVersion("1.0.1.0")]
 
 // A failure told to the person as it is.
 class Problem : Exception { public Problem(string text) : base(text) { } }
@@ -332,11 +335,26 @@ class Steps
         if (File.Exists(Path.Combine(Work, "irisEng.zip"))) File.Delete(Path.Combine(Work, "irisEng.zip"));
     }
 
+    // BeyondGoodEvil.vpk, downloaded beside this program; a browser may have made it "BeyondGoodEvil (1).vpk".
+    public static string[] Packages() { return Directory.GetFiles(AppDomain.CurrentDomain.BaseDirectory, "BeyondGoodEvil*.vpk"); }
+
+    string FindPackage()
+    {
+        string[] all = Packages();
+        if (all.Length == 0)
+            throw new Problem(Text.Of("BeyondGoodEvil.vpk is missing. Download it from the same page and put it in the same folder as this program.",
+                                      "Il manque BeyondGoodEvil.vpk. Télécharge-le sur la même page et mets-le dans le même dossier que ce programme."));
+        foreach (string p in all) if (Sum(SHA256.Create(), p, Text.Of("Checking BeyondGoodEvil.vpk", "Vérification de BeyondGoodEvil.vpk")) == Package.Sum) return p;
+        throw new Problem(Text.Of("BeyondGoodEvil.vpk is damaged, or is not of the same version as this program. Download both again from the same page.",
+                                  "BeyondGoodEvil.vpk est abîmé, ou n'est pas de la même version que ce programme. Retélécharge les deux sur la même page."));
+    }
+
     static Stream Inside(string name) { return Assembly.GetExecutingAssembly().GetManifestResourceStream(name); }
 
     public void Run(Func<Target> open)
     {
         if (!IsGame(Game)) throw new Problem(Text.Of("The game is not in this folder.", "Le jeu n'est pas dans ce dossier."));
+        string package = FindPackage();
         Directory.CreateDirectory(Ready);
         if (new DriveInfo(Path.GetPathRoot(Work)).AvailableFreeSpace < 1500L << 20)
             throw new Problem(Text.Of("1.5 GB must be free on " + Path.GetPathRoot(Work), "Il faut 1,5 Go libres sur " + Path.GetPathRoot(Work)));
@@ -351,7 +369,7 @@ class Steps
             const string at = "data/bgevita";
             List<KeyValuePair<string, Func<Stream>>> files = new List<KeyValuePair<string, Func<Stream>>>();
             Action<string, Func<Stream>> add = (name, from) => files.Add(new KeyValuePair<string, Func<Stream>>(name, from));
-            add("BeyondGoodEvil.vpk", () => Inside("vpk"));
+            add("BeyondGoodEvil.vpk", () => File.OpenRead(package));
             add(at + "/engine.ini", () => Inside("engine.ini"));
             if (to.Size(at + "/vita.cfg") < 0) add(at + "/vita.cfg", () => Inside("vita.cfg"));        // the person's own, if there
             add(at + "/data/scripts.pak", () => File.OpenRead(Path.Combine(Ready, "scripts.pak")));
@@ -473,11 +491,12 @@ class Window : Form
         usb.Text = global::Text.Of("By USB cable: ", "Par câble USB : ") + (drive != null ? global::Text.Of("Vita found (" + drive + ")", "Vita trouvée (" + drive + ")")
                    : global::Text.Of("open VitaShell and press SELECT", "ouvre VitaShell et appuie sur SELECT"));
         string host; int port;
-        bool found = Steps.IsGame(game.Text), there = folder.Checked || (usb.Checked ? drive != null : Address(address.Text, out host, out port));
+        bool found = Steps.IsGame(game.Text), package = Steps.Packages().Length > 0, there = folder.Checked || (usb.Checked ? drive != null : Address(address.Text, out host, out port));
         go.Text = global::Text.Of("Install", "Installer");
-        go.Enabled = found && there;
+        go.Enabled = found && package && there;
         status.ForeColor = SystemColors.GrayText;
-        status.Text = !found ? global::Text.Of("Choose the folder of the game.", "Choisis le dossier du jeu.") : !there ? global::Text.Of("Waiting for the Vita.", "En attente de la Vita.")
+        status.Text = !package ? global::Text.Of("Put BeyondGoodEvil.vpk in the same folder as this program.", "Mets BeyondGoodEvil.vpk dans le même dossier que ce programme.")
+                      : !found ? global::Text.Of("Choose the folder of the game.", "Choisis le dossier du jeu.") : !there ? global::Text.Of("Waiting for the Vita.", "En attente de la Vita.")
                       : global::Text.Of("Ready.", "Prêt.");
     }
 
